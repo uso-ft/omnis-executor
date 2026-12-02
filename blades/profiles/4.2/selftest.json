@@ -1,0 +1,9 @@
+{
+ "accepted": "thread 088, 2026-11-09, read against the help of 4.2",
+ "rows": {
+  "probe_neg_constfamily": "constants=3/0 variables=1/0"
+ },
+ "why": {
+  "probe_neg_constfamily": "kerrNotFound (line 3, the control) is not in this help: 27 kerr constants, 10.22 has 34 -- a real hit here; kmacOS (line 5) is not in this help either, so check_variables reads it as a variable"
+ }
+}

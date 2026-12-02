@@ -1,5 +1,8 @@
 # Searches specified text in specified list, redraws the list
 Do $cinst.$findInLists(cFindExecutionLogText,cLog.$ref,pDirection_opt,pSoundBell_opt) Returns line
 If line
-	Do $cinst.$loadExecutionLogRow(line)
+	Do $cinst.$loadExecutionLogRow()
+Else If pSoundBell_opt
+	# not found and the bell rang (a button, or a changed find text): back to the find field (thread 097)
+	Queue set current field efFindExecutionLogText
 End If

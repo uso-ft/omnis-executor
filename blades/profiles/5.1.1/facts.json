@@ -1,0 +1,16 @@
+{
+ "facts": {
+  "comment": {
+   "from": "5",
+   "source": "author: # since Studio 10 (lore 11.8)",
+   "value": ";"
+  },
+  "method_lines": {
+   "from": "5",
+   "source": "measured, 5.1.1.3 Windows (lore 6.3)",
+   "value": 1024
+  }
+ },
+ "help_version": "5.1.1",
+ "studio": "5.1.1"
+}

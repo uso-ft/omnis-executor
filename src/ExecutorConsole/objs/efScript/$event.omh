@@ -1,23 +1,13 @@
 On evKey
 	Calculate iTextAssigned as kFalse
 	Do $cinst.$objs.cbTextAssigned.$redraw()
-	# Go to Title if tab, or to Find if shift tab
-	If pSystemKey=kTabKey&#SHIFT
-		Queue set current field efFindScriptText
-	Else If pSystemKey=kTabKey
-		Queue set current field efLogTitle
-	End If
 	
 	If pKey='v'&#CTRL
-		Calculate iTextChangedSignificantly as kFalse
-		# user is about to paste over the current selection
-		If len($cfield.$contents)=0
-			# script was empty
-			Calculate iTextChangedSignificantly as kTrue
-		Else If (($cfield.$lastsel-$cfield.$firstsel)/len($cfield.$contents))>.9
-			# a substantial part of the text changes: new title and redraw
-			Calculate iTextChangedSignificantly as kTrue
-		End If
+		# about to paste: a new title only when nothing of the old text survives the paste
+		# the selection is the characters firstsel+1 to lastsel ($firstsel exclusive, $lastsel inclusive, see $findInScript)
+		Calculate rest as con(mid($cfield.$contents,1,$cfield.$firstsel),mid($cfield.$contents,$cfield.$lastsel+1,len($cfield.$contents)))
+		Calculate rest as replaceall(replaceall(replaceall(replaceall(rest,' ',''),kTab,''),kLf,''),kCr,'')
+		Calculate iTextChangedSignificantly as len(rest)=0
 	Else
 		Calculate iTextChangedSignificantly as kFalse
 	End If
@@ -31,6 +21,12 @@ On evAfter
 		Do $cinst.$redraw()
 		Calculate $cfield.$firstsel as firstSel
 		Calculate $cfield.$lastsel as lastSel
+	End If
+	# Tab: to the title, Shift+Tab: to the find field - last, after anything above that sets the focus (thread 097)
+	If pNextCode=evTab
+		Queue set current field efLogTitle
+	Else If pNextCode=evShiftTab
+		Queue set current field efFindScriptText
 	End If
 	
 On evClipChangedData

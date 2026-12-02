@@ -64,7 +64,7 @@
 		"subwindowstyle": false,
 		"text": {
 			"type": 1,
-			"calc": "replaceall(cJumpLinks.comment,con(chr(92),'n'),kCr)"
+			"calc": "replaceall(cJumpLinks.0.comment,con(chr(92),'n'),kCr)"
 		},
 		"textcolor": "kColorWindowText",
 		"tooltip": "",

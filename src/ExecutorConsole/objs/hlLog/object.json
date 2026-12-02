@@ -14,7 +14,7 @@
 		"buttonstyle": "kSystemButton",
 		"calculation": {
 			"type": 1,
-			"calc": "con(style(kEscBmp,$cinst.$markIcon(cLog.execMark)),' ',cLog.c1,kTab,cLog.c3,kTab,cLog.c4,kTab,cLog.c8,kTab,cLog.c10,kTab,cLog.c11,kTab,mid(cLog.c5,1,255))"
+			"calc": "con(style(kEscBmp,$cinst.$markIcon(cLog.execMark)),' ',jst(cLog.c1,'D:y-M-D H:N'),kTab,cLog.c3,kTab,cLog.c4,kTab,cLog.c8,kTab,cLog.c10,kTab,cLog.c11,kTab,mid(cLog.c5,1,255))"
 		},
 		"candragdisplayorder": false,
 		"candropcursor": 0,
@@ -87,7 +87,7 @@
 		},
 		"tooltippos": "kTooltipPosMouse",
 		"top": 29,
-		"userinfo": "tooltip shows header marked with #",
+		"userinfo": "",
 		"vertscroll": true,
 		"visible": true,
 		"width": 819

@@ -1,6 +1,6 @@
 # Executor — Manual
 
-*This manual was written by an AI (Claude, by Anthropic) from the Executor's code and documents.*
+*This manual was written by an AI from the Executor's code and documents.*
 
 Executor 1.0.0 · Omnis Studio 10.22 · CC BY 4.0
 
@@ -20,6 +20,8 @@ Menu **Executor**:
 | **About...** | version, build, licence, project page and donation link |
 
 The console shows itself only on the very first start of a new installation. After that it stays in the background until you open it from the menu.
+
+Menu **Snippets** (*since 1.1*): your snippets as menu lines. A line loads its script into the console; held with Cmnd/Ctrl or Opt/Alt, a line that would run its script only loads it; **Open Snippets Folder** opens the folder in the Finder or the Explorer; the last line, **Refresh**, reads the folder again. Section 9 says how the folder becomes the menu.
 
 ---
 
@@ -62,7 +64,7 @@ Pasting a new text over most of the old one counts as a new script: target, sour
 | **Target...** / **Source...** | Pick the item in a dialog. |
 | **Show** | Opens the target or the source in its editor. |
 | **x** | Clears the field. |
-| **Overwrite Target/Source/Title automatically** | Target, source and title follow the script text: on leaving the editor, on a paste, on loading. Off: the fields keep what you typed, and the title of the row loaded before stays. Factory: off. |
+| **Overwrite Target/Source/Title automatically** | Target, source and title follow the script text: on leaving the editor, on a paste, on loading. Off: the fields keep what you typed, and the title of the row loaded before stays. Factory: on (since 1.1; off in 1.0). |
 | **Set Target/Source/Title from text** | Does the same once, by hand. A script that names no target gets a warning. |
 
 A *specific* script names its own target in its first lines; the field then shows that target, and the run takes it from the code.
@@ -107,6 +109,8 @@ The header line covers the code, the marker covers the jump lines. The console c
 
 "Once" holds until the script changes as a whole: a log row is loaded, a snippet, or a paste over most of the text.
 
+**The Omnis version** (*since 1.1*). A script can also state the LOWEST Omnis it runs in: `# STUDIO: 8.1.7` (before Studio 10 `; STUDIO: 8.1.7`). Omnis is upward compatible, so a higher Omnis is fine. In a lower one the console asks before the first line is assigned, on Execute and on Assign: a No/Yes with the bell, **No** as default, every time. A STUDIO that is no version gives one line in the Trace Log, and the run goes on. No STUDIO line: nothing is checked.
+
 ---
 
 ## 7. The panes
@@ -139,7 +143,7 @@ The log lives inside the library (class `ExecutorStore`), and every run folder i
 
 ## 8. The jump view
 
-A script may end with a block of jump links (`CONTRACT.md`, section 4). The Jump and Split views show it as a list: one row per link, with its note.
+A script may end with a block of jump links (`CONTRACT.md`, section 4). The Jump and Split views show it as a list: one row per link, with its note. A newly loaded script starts with the first row selected; switching views or editing the script keeps the row (since 1.1).
 
 | Action | What it does |
 |---|---|
@@ -148,6 +152,8 @@ A script may end with a block of jump links (`CONTRACT.md`, section 4). The Jump
 | **Shift**-double-click, or **Show** | selects the line of that link in the script |
 | a row with a payload (`#>`) | the double-click also copies the payload to the clipboard: jump, select the lines the note names, paste |
 | a **Copy** row | copies its payload and opens nothing |
+| a row with an explaining text (`#?`) | the text is shown and never copied; the clipboard stays as it was (since 1.1) |
+| an **Info** row | an explaining text without a target: the double-click does nothing (since 1.1) |
 | a row `=== … ===` | a heading, nothing to open |
 
 | Option | What it does |
@@ -159,7 +165,22 @@ A script may end with a block of jump links (`CONTRACT.md`, section 4). The Jump
 
 ## 9. Snippets and Custom buttons
 
-**Load Snippet...** opens a `.txt` file from `execSnippets/` (beside the library) into the editor. **Save to Snippets...** saves the current text there. Snippets are your own collection of scripts and pieces you use again.
+**Load Snippet...** opens a `.txt` file from `execSnippets/` (beside the library) into the editor. Loading a snippet, by the button, the menu or a drop, clears the result of the run before. **Save to Snippets...** saves the current text there. Snippets are your own collection of scripts and pieces you use again.
+
+The menu **Snippets** (*since 1.1*) shows the same folder. The names of its files and folders decide what you see:
+
+| In `execSnippets/` | In the menu |
+|---|---|
+| a `.txt` file | a line with the file name without `.txt`; a click loads the script into the console |
+| a folder | a separator, then one line per `.txt` file in it |
+| a folder with `+` in front, e.g. `+Export` | a submenu with one line per `.txt` file in it |
+| a folder with `!` in front, e.g. `!Release` | its scripts are loaded **and run**, as Execute does: the danger scan and its dialog come all the same. Hold Cmnd or Opt (macOS) or Ctrl (Windows) while you choose the line, and the script is only loaded; the result says *Loaded, not run* (*since 1.1*). Shift alone does not work: Omnis opens the menu line in design mode. On Windows Alt does not work either: it closes the menu |
+| a number in front, e.g. `10 +Export` | sets the order and is not shown; `+` and `!` can be combined (`20 +!Release`) |
+| a folder starting with `_` | left out |
+
+Only one level is read: files inside a folder of a folder do not appear. The menu is built when the Executor opens, after **Save to Snippets...**, and by **Refresh** — after you change the folder in the Finder or the Explorer, click Refresh. **Open Snippets Folder**, the line above Refresh, opens `execSnippets/` there; on macOS an OK message names the folder if the Finder does not open it. The first line of each file is kept as the help text of its menu line; whether Omnis shows it depends on the platform (not on macOS).
+
+Each submenu is a small class the Executor makes for itself, in the class folder `DynamicObjects` of the library. A run does not judge those classes; the protocol names them as `[dynamic ]` lines (CONTRACT §2).
 
 **Custom 1** and **Custom 2** are empty buttons for your own code: open the console class and write into their `$event` methods.
 
@@ -213,6 +234,8 @@ The Backup Log of the console (section 7) restores the classes of one run the sa
 
 Each item appears when something first needs it. `README.md` has the same list under Installation, and under Removing the Executor what to delete.
 
+**One Executor folder per Omnis session** (*since 1.1*). `execScratch` and the vaults are opened by their name. If one of that name is already open from another Executor folder — a second copy of the Executor, say — **Execute** asks before anything is written: **Yes** closes it, and the one beside this Executor is used; **No** stops the run. The paths are in the Trace Log. Resetting the scratch library is refused while one is open. Opening the console asks nothing.
+
 ---
 
 ## 13. Clicks at a glance
@@ -225,6 +248,31 @@ Each item appears when something first needs it. `README.md` has the same list u
 | Stack | — | open the method at that level | — |
 | Backup Log | select | open the class | — |
 | Settings, marker list | select | change the icon | — |
+
+---
+
+## 14. Before Studio 10: the 4.2 build
+
+The Executor also runs before Studio 10. The 4.2 build is built in Omnis Studio 4.2 (the non-Unicode version) and carries the same version with `+studio42` (`Executor v1.1.0+studio42 (build <n>)`). Opened in a later Omnis it is converted; tested in 4.2, and converted in 4.3.2 (non-Unicode and Unicode), 5.1.1 and 8.1.7.2. Everything above holds, except:
+
+| Where | Before Studio 10 |
+|---|---|
+| comments in a script | `;` and `;;` instead of `#` and `##`: `; GENERATOR: …`, `;; ===== JUMP LINKS 1.0 =====`, `; Do <path> ;; <note> #> <payload>` |
+| a script written for Studio 10 | the console asks "Script for Studio 10". Yes turns the comments into `;`, adds a `; CONVERTED …` line and marks lines that name what 4.2 lacks with `; CHECK STUDIO 10: …`. Nothing runs; read the marked lines, then Execute. |
+| script length | at most the method limit of the running Omnis: 240 lines in 4.2, 1024 in 4.3 and 5, 32767 from 6 on. A longer script is refused with "Script too long". Studio 4.3 shows a dialog of its own when a script passes 240 lines: click OK and the run goes on. |
+| characters | in 4.2 and every non-Unicode Omnis: write scripts in ASCII. In a Unicode Omnis (4.3 Unicode, 5 to 8) the console writes and reads its files as UTF-8; a file may start with three bytes more, and both builds read it right. |
+| Trace Log | no Trace Log pane; the button **Trace Log...** in the header of the Error Log opens the Omnis trace log |
+| jump list rows | the rows do not fit their text. Dragging a row's edge with the mouse changes the height of all rows. |
+| a jump to an object | opens the design of its window, but does not select the object |
+| a jump to a variable | opens the one variable pane 4.2 has, for every kind of variable |
+| a new vault | keeps the `Startup_Task` that Omnis puts into a new library |
+| Vaults window | the system classes of a vault are not listed |
+| menu Snippets | as in Studio 10.22. The zip of the 4.2 build carries the scripts for before Studio 10 (suffix `_b10`) in `execSnippets/`, with the same read me and the same three submenus. |
+| the log | starts with three rows: the read me of the 4.2 build (`readme42.txt`), and the run tour in English and in German. Its stations point at the lines of the 4.2 build. |
+| examples | `example1_en_b10` to `example3_en_b10` need a JSON export, so Omnis 8.1.7 or later: the 4.2 build opened there |
+| tools | each has a twin with the suffix `_b10`; which Omnis each needs, and where it was tested: README, "Where they run" |
+
+Tested on macOS. Windows is not yet tested.
 
 ---
 

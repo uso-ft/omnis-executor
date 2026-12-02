@@ -1,0 +1,15 @@
+# $countRun() -> Integer
+# One more run through the vessel: the count is kept in ExecutorStore under the key ExecutorRuns ($userinfo, as text), saved at once.
+# Called by ExecutorConsole.$finishRun for vessel runs only (item 90, donatenotice v1). A release copy has no key and counts from 0.
+Set reference lRef to $clib.$classes.ExecutorStore.$cvardefs.$findname('ExecutorRuns')
+If isclear(lRef)
+	Do $clib.$classes.ExecutorStore.$cvardefs.$add('ExecutorRuns')
+	Set reference lRef to $clib.$classes.ExecutorStore.$cvardefs.$findname('ExecutorRuns')
+	Calculate lCount as 0
+Else
+	Calculate lCount as lRef.$userinfo
+End If
+Calculate lCount as lCount+1
+Do lRef.$userinfo.$assign(con(lCount))
+Save class [con($clib().$name,'.ExecutorStore')]
+Quit method lCount

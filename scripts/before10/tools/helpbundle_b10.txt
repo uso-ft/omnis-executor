@@ -1,0 +1,99 @@
+; GENERATOR: helpbundle_b10 v2 - 2026-12-01 17:45 - Studio before 10 on macOS: zips the help of the running Omnis as omnis_help_<version>.zip and shows it in the Finder
+; CREATES:  nothing
+; MODIFIES: nothing
+; REMOVES:  nothing
+; RUNS-IN:  EXECUTOR 1.0
+; STUDIO:   4.2
+;
+; WHAT IT IS FOR
+; The help of a Studio version, once, for the project files: the AI reads its pages (gate 2). Run it in the Omnis whose
+; help is wanted. For Studio 10 and later: helpbundle v3. From helpbundle42 v2 (thread 092), which knew 4.2 only.
+;
+; WHAT IT DOES
+; 1. The help folder by version (lore 11.8): 4.x  help/omnis/ below sys(115), else idehelp/omnis/ there (4.3.2);
+;    5 to 8  idehelp/omnis/ below sys(215) - both the folder of the executable with its separator (help).
+;    Missing: nothing done.
+; 2. The version is read from the title of index.htm, 'Omnis Studio 5.1.1 Documentation': digits and points after
+;    'Omnis Studio ', in the first 2000 bytes (do shell script head -c; at byte 180 in 5.1.1 and 8.1.7, lore 11.8).
+; 3. omnis/ is zipped into omnis_help_<version>.zip beside the library file; an older zip of that name is removed first.
+; 4. The Finder shows the zip selected, in front; no zip: the folder of the library. macOS only.
+; Paths: sys(9) ':' (4.2, 5.1.1: HFS) - the shell gets POSIX path of, the Finder reveal file / open folder;
+;        sys(9) '/' (8.1.7: POSIX) - the shell gets the path as it is, the Finder reveal POSIX file (help, lore 11.8).
+;
+; MEASURED in 4.2 macOS: helpbundle42 v1/v2 (sys(115), head -c, rm -f, zip -r, reveal file, open folder; lore 11.8);
+; reveal POSIX file of a zip and a folder in 10.22 (helpbundle v3). $runapplescript with TWO arguments: all 4.2 knows.
+; MEASURED: v1 in 5.1.1 and 8.1.7 (TEST_FINAL_1.1 3.x, 4.x); in 4.3.2 sys(115) is Contents:MacOS: and the help lies in
+; idehelp/omnis/ (v1 run 2026-12-01 17:30, help/ missing; the owner found idehelp/). v2: the second folder for 4.x.
+; ASSUMED, decided by the run: 6.1.2 like 5.1.1. sys(1) begins with the major version ('4.3.2' in 4.3.2, '8.1.7.2').
+
+Calculate result as con('run ',#T,' - helpbundle_b10 v2',kCr,'[system  ]   ',sys(1),', separator ',sys(9),kCr)
+Calculate flag3 as sys(9)=':' ;; HFS paths (4.2, 5.1.1); else POSIX (8.1.7)
+
+; ====== SOURCE - help/omnis/ or idehelp/omnis/ below sys(115) in 4.x, idehelp/omnis/ below sys(215) from 5 on
+If mid(sys(1),1,1)='4'
+   Calculate text3 as con(sys(115),'help',sys(9))
+   If not(FileOps.$doesfileexist(con(text3,'omnis',sys(9),'index.htm')))
+      Calculate text3 as con(sys(115),'idehelp',sys(9)) ;; 4.3.2 (owner 2026-12-01)
+   End If
+Else
+   Calculate text3 as con(sys(215),'idehelp',sys(9))
+End If
+Calculate text as con(text3,'omnis',sys(9),'index.htm')
+If not(FileOps.$doesfileexist(text))
+   Calculate result as con(result,'[source  ]   ',text,' missing - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[source  ]   ',text,kCr)
+
+; ====== VERSION - digits and points after 'Omnis Studio ' in the first 2000 bytes of index.htm
+Calculate text2 as ''
+Calculate n as $root.$runapplescript(con('do shell script "head -c 2000 " & quoted form of ',pick(flag3,'','POSIX path of '),'"',text,'"'),text2)
+Calculate name2 as ''
+Calculate n2 as pos('Omnis Studio ',text2)
+If n2>0
+   Calculate n2 as n2+13
+   While n2<=len(text2)
+      If pos(mid(text2,n2,1),'0123456789.')=0
+         Break to end of loop
+      End If
+      Calculate name2 as con(name2,mid(text2,n2,1))
+      Calculate n2 as n2+1
+   End While
+End If
+If mid(name2,len(name2),1)='.'
+   Calculate name2 as mid(name2,1,len(name2)-1)
+End If
+If len(name2)=0
+   Calculate result as con(result,'[version ]   not found, code ',n,', ',len(text2),' character(s) read - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[version ]   ',name2,kCr)
+
+; ====== ZIP - omnis/ into omnis_help_<version>.zip beside the library file
+Calculate name3 as con('omnis_help_',name2,'.zip')
+Calculate name as con(mid(sys(10),1,rpos(sys(9),sys(10))),name3)
+Calculate text2 as ''
+Calculate n as $root.$runapplescript(con('do shell script "rm -f " & quoted form of ',pick(flag3,'','POSIX path of '),'"',name,'" & " && cd " & quoted form of ',pick(flag3,'','POSIX path of '),'"',text3,'" & " && /usr/bin/zip -q -r -X " & quoted form of ',pick(flag3,'','POSIX path of '),'"',name,'" & " omnis"'),text2)
+Calculate flag2 as FileOps.$doesfileexist(name)
+Calculate result as con(result,'[zip     ]   ',pick(flag2,con('NOT made, code ',n,' ',text2,' - zip ',text3,'omnis by hand'),name),kCr)
+
+; ====== FINDER - the zip selected, else the folder of the library
+Calculate text2 as ''
+If flag2
+   Calculate text as name
+   Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal ',pick(flag3,'POSIX ',''),'file "',text,'"'),text2)
+Else
+   Calculate text as mid(sys(10),1,rpos(sys(9),sys(10)))
+   If flag3
+      Calculate n as $root.$runapplescript(con('tell application "Finder" to open folder "',text,'"'),text2)
+   Else
+      Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',text,'"'),text2)
+   End If
+End If
+If n=0
+   Calculate n as $root.$runapplescript('tell application "Finder" to activate',text2)
+End If
+Calculate result as con(result,'[finder  ]   ',pick(n=0,con('did NOT show it, code ',n,' ',text2),con('shows ',text)),kCr)
+
+Calculate result as con(result,'[done    ]   ',pick(flag2,'nothing to upload',con('upload ',name3,' into the project files')),kCr)
+Quit method result

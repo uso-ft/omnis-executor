@@ -62,7 +62,7 @@
 			"calc": "Before each run, backs up every class the script targets into its vault execBackup_<library>"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 218,
+		"top": 227,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

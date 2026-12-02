@@ -13,7 +13,7 @@
 		"backgroundtheme": "kBGThemeWindow",
 		"backpattern": 0,
 		"bordercolor": "kGray",
-		"calculated": false,
+		"calculated": true,
 		"candropcursor": 0,
 		"contenttip": "",
 		"contextmenu": "",
@@ -77,7 +77,7 @@
 		"userinfo": "",
 		"vertcentertext": true,
 		"visible": true,
-		"width": 159,
+		"width": 154,
 		"zeroempty": false
 	}
 }

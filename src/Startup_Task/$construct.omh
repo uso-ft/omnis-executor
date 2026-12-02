@@ -1,5 +1,5 @@
 # =============================================================================
-# START GUARD - Executor 1.0.0
+# START GUARD - Executor 1.1.0
 # =============================================================================
 # In a DELIVERED copy the four lines below are ACTIVE: the library closes at once.
 # Read the CAUTION block, then comment the four lines out to use the Executor.
@@ -62,6 +62,7 @@ If cBackups.$colcount<7
 End If
 
 Install menu ExecutorMenu
+Install menu mSnippets
 
 # First start of a fresh copy: the store holds no settings yet, so the console shows itself once, with the run tour.
 # Afterwards it waits for the menu (Executor > Console). The settings are written when the console closes.

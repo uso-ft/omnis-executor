@@ -1,0 +1,111 @@
+# GENERATOR: runzip v2 - 2026-11-22 13:00 - Studio 10 or later, macOS and Windows: zips the last run folder into execExports/ and shows it
+# CREATES:  nothing
+# MODIFIES: nothing
+# REMOVES:  nothing
+# RUNS-IN:  EXECUTOR 1.0
+#
+# WHAT IT IS FOR
+# Every run leaves a folder in execRuns/ beside the Executor: script.txt, protocol.txt and what the script wrote.
+# This script zips the LAST of them into execExports/<folder>.zip - one file to give to the AI, instead of the
+# files one by one. The run folder itself is left as it is.
+#
+# WHAT IT DOES
+# 1. execRuns/ beside the library: the folder with the highest name is the last run (the names begin with a
+#    sortable stamp). The folder of THIS run is skipped - it is made only when this run ends (cookbook §D6).
+# 2. Its files are listed in the protocol.
+# 3. It is zipped into execExports/<folder>.zip, the folder inside; an older zip of that name is deleted first.
+#    macOS: zip through $runapplescript and do shell script. Windows: the tar.exe of Windows through Launch program.
+# 4. The zip selected: macOS in the Finder, Windows in the Explorer (explorer.exe /select). No zip: execExports opens.
+#
+# v1 ran 11:13 on macOS, ok. Windows: the Explorer opens execExports and selects nothing (Launch program ,[folder]).
+#
+# MEASURED: zip, Finder, tar.exe, Launch program ,[folder] - helpbundle v2, winzip_probe v1 (lore 12); explorer.exe
+# /select,"<path>" (winselect_probe v1);
+# FileOps.$filelist of folders and $sort as in mSnippets.$build; env.$path() as in env_probe v1.
+# NOT MEASURED: the select of the zip in this script.
+
+Calculate result as con('run ',#T,' - runzip v2',kCr,'[system  ]   ',pick(sys(6)='X',pick(sys(6)='N','other','Windows'),'macOS'),', ',sys(1),kCr)
+If (sys(6)<>'X')&(sys(6)<>'N')
+   Calculate result as con(result,'[system  ]   macOS or Windows only - nothing done',kCr)
+   Quit method result
+End If
+
+# ====== LAST RUN - the highest folder name in execRuns, not the folder of this run
+Calculate text3 as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execRuns',sys(9))
+Calculate text2 as ''
+If env.$ok()
+   Calculate text2 as env.$path()
+End If
+Do FileOps.$filelist(kFileOpsIncludeDirectories,text3,kFileOpsInfoName+kFileOpsInfoFullName) Returns list
+Do list.$sort($ref.name,kTrue)
+Calculate name as ''
+Calculate name2 as ''
+For n from 1 to list.$linecount step 1
+   Calculate text as list.[n].fullname
+   If mid(text,len(text),1)<>sys(9)
+      Calculate text as con(text,sys(9))
+   End If
+   If (len(name)=0)&(mid(list.[n].name,1,1)<>'.')&(text<>text2)
+      Calculate name as list.[n].name
+      Calculate name2 as text
+   End If
+End For
+If len(name)=0
+   Calculate result as con(result,'[run     ]   no run folder in ',text3,' - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[run     ]   ',name2,' (',list.$linecount,' folder(s) in execRuns)',kCr)
+
+# ====== FILES - what the zip carries
+Do FileOps.$filelist(kFileOpsIncludeFiles,name2,kFileOpsInfoName) Returns list2
+Calculate text as ''
+For n from 1 to list2.$linecount step 1
+   Calculate text as con(text,pick(n=1,', ',''),list2.[n].name)
+End For
+Calculate result as con(result,'[files   ]   ',list2.$linecount,': ',text,kCr)
+
+# ====== ZIP - execExports/<folder>.zip, the folder inside
+Calculate text as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execExports')
+Do FileOps.$createdir(con(text,sys(9)),kTrue)
+Calculate name3 as con(text,sys(9),name,'.zip')
+If FileOps.$doesfileexist(name3)
+   Calculate n as FileOps.$deletefile(name3)
+   Calculate result as con(result,'[old     ]   ',name3,pick(FileOps.$doesfileexist(name3),' deleted',con(' NOT deleted, code ',n,' - nothing done')),kCr)
+   If FileOps.$doesfileexist(name3)
+      Quit method result
+   End If
+End If
+Calculate text3 as mid(text3,1,len(text3)-1)
+Calculate text2 as ''
+Calculate name2 as ''
+Calculate n as 0
+If sys(6)='X'
+   Calculate n as $root.$runapplescript(con('do shell script "cd " & quoted form of "',text3,'" & " && /usr/bin/zip -q -r -X " & quoted form of "',name3,'" & " " & quoted form of "',name,'"'),text2,name2)
+Else
+   Calculate name2 as con('-a -c -f "',name3,'" -C "',text3,'" "',name,'"')
+   Calculate text3 as 'C:\Windows\System32\tar.exe'
+   Launch program [text3],[name2] Returns text2
+End If
+Calculate flag2 as FileOps.$doesfileexist(name3)
+Calculate result as con(result,'[zip     ]   ',pick(flag2,con('NOT made, code ',n,' ',name2,' ',text2),name3),kCr)
+
+# ====== SHOW - the zip selected: macOS in the Finder, Windows in the Explorer
+If sys(6)='X'
+   Calculate name2 as pick(flag2,con(text,sys(9)),name3)
+   Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',name2,'"'),text2,text3)
+   If n=0
+      Calculate n as $root.$runapplescript('tell application "Finder" to activate',text2,text3)
+   End If
+   Calculate result as con(result,'[show    ]   ',pick(n=0,con('the Finder did NOT show it, code ',n,' ',text3),con('the Finder shows ',name2)),kCr)
+Else If flag2
+   Calculate text3 as 'C:\Windows\explorer.exe'
+   Calculate name2 as con('/select,"',name3,'"')
+   Launch program [text3],[name2]
+   Calculate result as con(result,'[show    ]   the Explorer shows ',name3,kCr)
+Else
+   Launch program ,[text]
+   Calculate result as con(result,'[show    ]   the Explorer opens ',text,kCr)
+End If
+
+Calculate result as con(result,'[done    ]   ',pick(flag2,'nothing to give',con('give ',name,'.zip to the AI')),kCr)
+Quit method result

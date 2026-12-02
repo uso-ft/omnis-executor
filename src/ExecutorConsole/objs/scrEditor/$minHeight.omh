@@ -1,3 +1,20 @@
-# Returns the design-mode $height of this field's class — its minimum height.
-# Override this method to impose a fixed value.
-Quit method iTools.$instanceRefToClassRef($cfield).$height
+# $minHeight() -> Integer: the smallest height scrEditor may be given (thread 095, minheight v1).
+# The right column holds two groups: fields that stay at the top (kEFleftRight) and fields that move with the bottom edge (kEFall).
+# The minimum keeps them apart: the lowest bottom of the top group, a gap of 4, then the room the bottom group takes below its highest top.
+# Read from the CLASS, so the design positions count, not those of the moment; scrScriptResult (kEFrightBottom) does not count.
+Set reference lClassRef to iTools.$instanceRefToClassRef($cfield)
+If isclear(lClassRef)
+	Quit method $cfield.$height ## no class found: no shrinking at all
+End If
+Calculate lTop as 0
+Calculate lBottom as lClassRef.$height
+Set reference lRef to lClassRef.$objs.$first()
+While not(isclear(lRef))
+	If lRef.$edgefloat*1=kEFleftRight*1
+		Calculate lTop as max(lTop,lRef.$top+lRef.$height)
+	Else If lRef.$edgefloat*1=kEFall*1
+		Calculate lBottom as min(lBottom,lRef.$top)
+	End If
+	Set reference lRef to lClassRef.$objs.$next(lRef)
+End While
+Quit method lTop+4+lClassRef.$height-lBottom

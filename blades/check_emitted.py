@@ -51,10 +51,57 @@ every reconstructed line: `$cinst.$m(` and `obj.$m(` (obj a kObject variable
 of an addressed class) must name a method the CURRENT export has.
 check_notation cannot answer that when its vocabulary was built from an older
 export.
+
+Form 5 (thread 094): single lines handed in as literals,
+`ref.$methodlines.$add('On evClick')`, and `group.$add('…')` where group was
+set to a `$methodlines`. One body per receiver.
 """
 import sys, os, re, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# A Studio profile (check_all --studio, BLADES_SETUP 5z6) keeps its own data
+# files; check_all names its folder in OMNIS_BLADES_PROFILE. Looked up first.
+DATA = [d for d in (os.environ.get('OMNIS_BLADES_PROFILE'), HERE) if d]
+
+
+
+def _profile_comment():
+    """the comment sign check_all hands over in OMNIS_BLADES_COMMENT: ';' when it
+    runs under a Studio profile before 10 with its facts on (thread 109), else None"""
+    return os.environ.get('OMNIS_BLADES_COMMENT') or None
+
+
+def _mask_literals(s):
+    s = re.sub(r"'(?:[^']|'')*'", lambda m: ' ' * len(m.group(0)), s)
+    return re.sub(r'"[^"]*"', lambda m: ' ' * len(m.group(0)), s)
+
+
+def to_hash_body(lines):
+    """a generated body before Studio 10 writes ';' / ';;' (thread 109): turned
+    to '#' / '##' line for line, literals untouched, so the blades that know
+    '#' only read it as Omnis does. -> (lines, ['#' lines found])"""
+    out, wrong = [], []
+    for n, l in enumerate(lines, 1):
+        s = l.lstrip()
+        ind = l[:len(l) - len(s)]
+        if s.startswith('#'):
+            wrong.append(f"line {n}: '#' is no comment sign in this Studio, ';' is -- '{s[:40]}'")
+            out.append(l)
+        elif s.startswith(';;'):
+            out.append(ind + '##' + s[2:])
+        elif s.startswith(';'):
+            out.append(ind + '#' + s[1:])
+        else:
+            i = _mask_literals(l).find(' ;;')
+            out.append(l[:i] + ' ##' + l[i + 3:] if i >= 0 else l)
+    return out, wrong
+
+def data_file(name):
+    for d in DATA:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return os.path.join(DATA[0], name)
 
 # `Calculate <var> as con(<var>,…)` -- the house form of an emission chain.
 RE_EMIT = re.compile(r"^Calculate\s+(\w+)\s+as\s+con\(\s*\1\s*,(.*)\)\s*$")
@@ -281,6 +328,132 @@ def reconstruct_lineassign(text):
     return out
 
 
+# --- form 5: single lines through $methodlines.$add('<literal>') ------------
+# A short body -- an $event of two lines in a probe -- is written one line per
+# call, the line handed in as a literal:
+#     Set reference ref to methodRef.$methodlines.$add('On evClick')
+#     Do methodRef.$methodlines.$add('Do $cinst.$close()')
+# and the same through a reference to the group:
+#     Set reference group to methodRef.$methodlines
+#     Do group.$add('On evClick')
+# Until thread 094 no form read these, and `linkprobe v1` came back CLEAN
+# without one of its lines having been looked at (handover, thread 090).
+# Only a call that stands OUTSIDE a literal counts: a generator that emits
+# `pTo.$methodlines.$add(...)` as TEXT of another method is not writing it.
+# An argument with no literal in it (a variable) is skipped -- form 2 reads the
+# list-fed variant, and a bare variable cannot be reconstructed here.
+RE_LINESGROUP = re.compile(r"^Set\s+reference\s+(\w+)\s+to\s+.*\.\$methodlines\s*$")
+RE_SETREF = re.compile(r"^Set\s+reference\s+(\w+)\s+to\b")
+
+
+def _cut_comment(s):
+    """the line up to the first '##' that is not inside a string literal"""
+    q, i = '', 0
+    while i < len(s):
+        c = s[i]
+        if q:
+            if c == q:
+                if i + 1 < len(s) and s[i + 1] == q:
+                    i += 2
+                    continue
+                q = ''
+        elif c in ("'", '"'):
+            q = c
+        elif s.startswith('##', i):
+            return s[:i]
+        i += 1
+    return s
+
+
+def _calls_outside(s, rx):
+    """(receiver, argument) for every match of rx -- a pattern from the dot
+    to the opening bracket -- that stands outside a literal. The receiver is
+    the token in front of the dot, the argument is read up to its matching
+    bracket, literals respected."""
+    out, q, i = [], '', 0
+    while i < len(s):
+        c = s[i]
+        if q:
+            if c == q:
+                if i + 1 < len(s) and s[i + 1] == q:
+                    i += 2
+                    continue
+                q = ''
+            i += 1
+            continue
+        if c in ("'", '"'):
+            q = c
+            i += 1
+            continue
+        m = rx.match(s, i)
+        if m:
+            j, depth, q2 = m.end(), 1, ''
+            while j < len(s) and depth:
+                d = s[j]
+                if q2:
+                    if d == q2:
+                        if j + 1 < len(s) and s[j + 1] == q2:
+                            j += 2
+                            continue
+                        q2 = ''
+                elif d in ("'", '"'):
+                    q2 = d
+                elif d == '(':
+                    depth += 1
+                elif d == ')':
+                    depth -= 1
+                j += 1
+            mr = re.search(r"[^\s,=(]+$", s[:i])
+            out.append((mr.group(0) if mr else '', s[m.end():j - 1]))
+            i = j
+            continue
+        i += 1
+    return out
+
+
+RE_MLADD = re.compile(r"\.\$methodlines\.\$add\(")
+RE_ANYADD = re.compile(r"\.\$add\(")
+
+
+def reconstruct_addlines(text):
+    """lines written one call at a time: (varname, lines, suspect), one body
+    per receiver, a new body when the receiver is set again"""
+    groups = set()                      # Set reference group to x.$methodlines
+    out, cur, order = [], {}, []
+    for n, raw in enumerate(text.split('\n'), 1):
+        line = _cut_comment(raw.strip()).strip()
+        if not line or line.startswith('#') or line.startswith(';'):
+            continue
+        mg = RE_LINESGROUP.match(line)
+        if mg:
+            groups.add(mg.group(1))
+        else:
+            ms = RE_SETREF.match(line)
+            if ms and ms.group(1) in groups and '$methodlines' not in line:
+                groups.discard(ms.group(1))
+        ms = RE_SETREF.match(line)
+        # the receiver set again: what follows goes into another method
+        if ms and ms.group(1) in cur and not RE_MLADD.search(line):
+            order.append((ms.group(1), cur.pop(ms.group(1))))
+        hits = [(r, a) for r, a in _calls_outside(line, RE_MLADD)]
+        hits += [(r, a) for r, a in _calls_outside(line, RE_ANYADD) if r in groups]
+        for recv, arg in hits:
+            if not RE_PIECE.search(arg):
+                continue                # a variable: nothing to reconstruct
+            txt, rest = pieces(arg)
+            if not txt.strip():
+                continue
+            lines, suspect = cur.setdefault(recv, ([], []))
+            lines.append(txt)
+            if rest:
+                suspect.append((len(lines), n, txt, rest))
+    order += list(cur.items())
+    for recv, (lines, suspect) in order:
+        if lines:
+            out.append((recv + ' $methodlines', lines, suspect))
+    return out
+
+
 # --- CALLS -----------------------------------------------------------------
 # A generator that writes a CALL must call a method that exists. A vocabulary
 # built from an OLD export still knows a method that has since gone; only the
@@ -321,7 +494,7 @@ def _objvars(export, cls):
 
 
 def _builtin():
-    p = os.path.join(HERE, 'notation_vocab.json')
+    p = data_file('notation_vocab.json')
     try:
         v = _json.load(open(p, encoding='utf-8'))
     except Exception:
@@ -402,7 +575,8 @@ def main():
             continue
         text = open(name, encoding='utf-8', errors='replace').read()
         bodies = (reconstruct(text) + reconstruct_lists(text)
-                  + reconstruct_blocks(text) + reconstruct_lineassign(text))
+                  + reconstruct_blocks(text) + reconstruct_lineassign(text)
+                  + reconstruct_addlines(text))
         classes = sorted({c for _, c in RE_CLS.findall(text)})
         added = script_methods(text)
         base = os.path.basename(name)
@@ -412,8 +586,12 @@ def main():
                   f"a form this blade does not know")
             continue
         fails = 0
+        semi = _profile_comment() == ';'
         for k, (var, lines, suspect) in enumerate(bodies, 1):
             tag = f"{base} body {k}/{len(bodies)} ({var}, {len(lines)} lines)"
+            wrong = []
+            if semi:
+                lines, wrong = to_hash_body(lines)
             tmp = os.path.join('/tmp', f'emitted_{k}_' + base)
             open(tmp, 'w', encoding='utf-8').write('\n'.join(lines))
             if show:
@@ -421,7 +599,7 @@ def main():
                 for i, l in enumerate(lines, 1):
                     print(f"{i:>4}  {l}")
                 continue
-            probs = []
+            probs = [f"studio: {w}" for w in wrong]
             for blade in ('check_notation.py', 'check_commands.py'):
                 out = run_blade(blade, tmp, export, added)
                 for l in out.split('\n'):

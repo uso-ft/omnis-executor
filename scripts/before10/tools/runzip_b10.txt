@@ -1,0 +1,105 @@
+; GENERATOR: runzip_b10 v1 - 2026-11-29 21:10 - Studio before 10 on macOS: zips the last run folder into execExports/ and shows it in the Finder
+; CREATES:  nothing
+; MODIFIES: nothing
+; REMOVES:  nothing
+; RUNS-IN:  EXECUTOR 1.0
+; STUDIO:   4.2
+;
+; WHAT IT IS FOR
+; Every run leaves a folder in execRuns/ beside the Executor: script.txt, protocol.txt and what the script wrote.
+; This script zips the LAST of them into execExports/<folder>.zip - one file to give to the AI, instead of the
+; files one by one. The run folder itself is left as it is. From Studio 10 on: runzip v2 (macOS and Windows).
+;
+; WHAT IT DOES - as runzip v2, macOS only
+; 1. execRuns/ beside the library: the folder with the highest name is the last run (the names begin with a
+;    sortable stamp). The folder of THIS run is skipped - it is made only when this run ends.
+; 2. Its files are listed in the protocol.
+; 3. It is zipped into execExports/<folder>.zip, the folder inside; an older zip of that name is removed first
+;    (rm -f in the same shell line, as helpbundle_b10).
+; 4. The Finder shows the zip selected, in front; no zip: execExports.
+; Paths: sys(9) ':' (4.2, 5.1.1: HFS) - the shell gets POSIX path of, the Finder reveal file / open folder;
+;        sys(9) '/' (8.1.7: POSIX) - the shell gets the path as it is, the Finder reveal POSIX file (as helpbundle_b10).
+;
+; DIFFERENT FROM v2: $createdir with one argument (help before 10); $runapplescript with two arguments (all 4.2 knows);
+; HFS or POSIX by sys(9); no Windows branch (no Omnis before 10 on Windows measured).
+; MEASURED in 4.2 macOS: env.$ok and the run folder (run42_objvar v1); FileOps.$filelist with
+; kFileOpsIncludeDirectories and the columns name, fullname (Snippets menu, lore 11.8); rm -f, zip -r, reveal file,
+; open folder through do shell script / the Finder (helpbundle_b10 v1 in 4.2, 5.1.1, 8.1.7.2).
+; ASSUMPTION, decided by the first run: this script in 4.2, 5.1.1 and 8.1.7 - not run; env.$path() in the form of
+; the fullname column (the folder of this run is then skipped; if not, the protocol names this run's folder).
+
+Calculate result as con('run ',#T,' - runzip_b10 v1',kCr,'[system  ]   ',pick(sys(6)='X','not macOS','macOS'),', ',sys(1),', separator ',sys(9),kCr)
+If sys(6)<>'X'
+   Calculate result as con(result,'[system  ]   macOS only before Studio 10 - nothing done',kCr)
+   Quit method result
+End If
+Calculate flag3 as sys(9)=':' ;; HFS paths (4.2, 5.1.1); else POSIX (8.1.7)
+
+; ====== LAST RUN - the highest folder name in execRuns, not the folder of this run
+Calculate text3 as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execRuns',sys(9))
+Calculate text2 as ''
+If env.$ok()
+   Calculate text2 as env.$path()
+End If
+If mid(text2,len(text2),1)<>sys(9)
+   Calculate text2 as con(text2,sys(9))
+End If
+Do FileOps.$filelist(kFileOpsIncludeDirectories,text3,kFileOpsInfoName+kFileOpsInfoFullName) Returns list
+Do list.$sort($ref.name,kTrue)
+Calculate name as ''
+Calculate name2 as ''
+For n from 1 to list.$linecount step 1
+   Calculate text as list.[n].fullname
+   If mid(text,len(text),1)<>sys(9)
+      Calculate text as con(text,sys(9))
+   End If
+   If (len(name)=0)&(mid(list.[n].name,1,1)<>'.')&(text<>text2)
+      Calculate name as list.[n].name
+      Calculate name2 as text
+   End If
+End For
+If len(name)=0
+   Calculate result as con(result,'[run     ]   no run folder in ',text3,' - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[run     ]   ',name2,' (',list.$linecount,' folder(s) in execRuns)',kCr)
+
+; ====== FILES - what the zip carries
+Do FileOps.$filelist(kFileOpsIncludeFiles,name2,kFileOpsInfoName) Returns list2
+Calculate text as ''
+For n from 1 to list2.$linecount step 1
+   Calculate text as con(text,pick(n=1,', ',''),list2.[n].name)
+End For
+Calculate result as con(result,'[files   ]   ',list2.$linecount,': ',text,kCr)
+
+; ====== ZIP - execExports/<folder>.zip, the folder inside; $createdir makes one folder, without its separator
+Calculate text as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execExports')
+If not(FileOps.$doesfileexist(text))
+   Calculate n as FileOps.$createdir(text)
+End If
+Calculate name3 as con(text,sys(9),name,'.zip')
+Calculate text2 as ''
+Calculate n as $root.$runapplescript(con('do shell script "rm -f " & quoted form of ',pick(flag3,'','POSIX path of '),'"',name3,'" & " && cd " & quoted form of ',pick(flag3,'','POSIX path of '),'"',text3,'" & " && /usr/bin/zip -q -r -X " & quoted form of ',pick(flag3,'','POSIX path of '),'"',name3,'" & " " & quoted form of "',name,'"'),text2)
+Calculate flag2 as FileOps.$doesfileexist(name3)
+Calculate result as con(result,'[zip     ]   ',pick(flag2,con('NOT made, code ',n,' ',text2),name3),kCr)
+
+; ====== FINDER - the zip selected, else execExports
+Calculate text2 as ''
+If flag2
+   Calculate name2 as name3
+   Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal ',pick(flag3,'POSIX ',''),'file "',name2,'"'),text2)
+Else
+   Calculate name2 as con(text,sys(9))
+   If flag3
+      Calculate n as $root.$runapplescript(con('tell application "Finder" to open folder "',name2,'"'),text2)
+   Else
+      Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',name2,'"'),text2)
+   End If
+End If
+If n=0
+   Calculate n as $root.$runapplescript('tell application "Finder" to activate',text2)
+End If
+Calculate result as con(result,'[finder  ]   ',pick(n=0,con('did NOT show it, code ',n,' ',text2),con('shows ',name2)),kCr)
+
+Calculate result as con(result,'[done    ]   ',pick(flag2,'nothing to give',con('give ',name,'.zip to the AI')),kCr)
+Quit method result

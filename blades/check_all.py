@@ -3,8 +3,22 @@
 Runner — runs EVERY blade over the given file(s).  One command, so that
 forgetting a single blade is not possible.
 
-Usage:  python3 check_all.py [--export <root>] <script.txt> [more.txt ...]
-        python3 check_all.py --selftest --export <Executor export>
+Usage:  python3 check_all.py [--studio <v>] [--export <root>] <script.txt> [more.txt ...]
+        python3 check_all.py --selftest [--studio <v>] [--export <Executor export>]
+
+--export is the export of the library the script RUNS AGAINST -- the
+Executor's only when the script works on the Executor itself. The Executor's
+public methods (CONTRACT.md §1.2) are known without it (executor_api.txt).
+--selftest needs no export: without --export it runs against the frozen
+selftest_export/Executor beside the blades (build_selftest_export.py).
+
+Studio version (BLADES_SETUP 5z6): a header line `# STUDIO: 8.1.7` (or
+`; STUDIO: 8.1.7`) or --studio picks profiles/<v>/, the tables of that
+version's help and its facts.json (build_profile.py). --studio wins over the
+header. Neither: the files beside the blades, 10.22, and no facts are checked.
+Under a profile two facts are rules: the comment sign (a `#` line is not a
+comment before Studio 10, `;` is; the text is turned to `#` in a copy for the
+other blades) and the method line limit (a longer script does not run).
 
 Why this exists: the blades run on EVERY delivered line, a two-line probe
 included. Friction is what makes a check get skipped, so there is exactly one
@@ -12,7 +26,7 @@ thing to run and no judgement call about whether a piece of text is big
 enough to deserve it.
 
 Before the first script: the data files must lie beside the blades (three
-tables, notation_vocab.json, vars_executor_v12_types.txt). A missing one stops
+tables, notation_vocab.json, vars_executor_v12_types.txt, executor_api.txt). A missing one stops
 the run -- a rule that did not run is never reported as passed. The first line
 of the output names the help and the libraries the vocabulary was built from.
 
@@ -90,14 +104,136 @@ HEADER_MARKS = ('# GENERATOR:', '# READER:', '# PROBE:', '# RUNS-IN:')
 # skip a rule, so the runner refuses to start rather than report CLEAN.
 DATA_FILES = ['omnis_command_table.txt', 'omnis_constants_table.txt',
               'omnis_reserved_table.txt', 'notation_vocab.json',
-              'vars_executor_v12_types.txt']
+              'vars_executor_v12_types.txt', 'executor_api.txt']
+
+# The last two are the Executor's, not a Studio version's: never in a profile.
+PROFILE_FILES = DATA_FILES[:-2] + ['function_arity.txt', 'facts.json']
+
+# The frozen export the selftest runs against when no --export is given
+# (build_selftest_export.py): the part of one Executor export the probes that
+# need one (NEEDS_EXPORT) read, and nothing else. The probes test the BLADES,
+# not the library, so they need no fresh export -- one that never changes
+# keeps their rows stable while the Executor moves on.
+SELFTEST_EXPORT = os.path.join(HERE, 'selftest_export', 'Executor')
+RE_STUDIO = re.compile(r'^\s*[#;]\s*STUDIO:\s*(\S+)', re.M)
 
 
-def vocab_line():
+def default_version():
+    try:
+        import json
+        return json.load(open(os.path.join(HERE, 'notation_vocab.json'),
+                              encoding='utf-8'))['built_from']['help_version']
+    except (ValueError, OSError, KeyError, TypeError):
+        return None
+
+
+def resolve_profile(studio):
+    """-> (folder or None for the files beside the blades, error or None).
+    Exact name first, then the one profile whose name starts with it
+    ('8' -> '8.1.7'); the default version without a folder is the default."""
+    if not studio:
+        return None, None
+    base = os.path.join(HERE, 'profiles')
+    if os.path.isdir(os.path.join(base, studio)):
+        return os.path.join(base, studio), None
+    names = sorted(os.listdir(base)) if os.path.isdir(base) else []
+    hit = [n for n in names if n.startswith(studio + '.')]
+    if len(hit) == 1:
+        return os.path.join(base, hit[0]), None
+    dv = default_version()
+    if dv and (dv == studio or dv.startswith(studio + '.')):
+        return None, None
+    if len(hit) > 1:
+        return None, f"STUDIO {studio} names {len(hit)} profiles ({', '.join(hit)}) -- name one"
+    return None, (f"no profile for STUDIO {studio} -- profiles: {', '.join(names) or 'none'}; "
+                  f"build it: python3 build_profile.py --help-root <the {studio} help>")
+
+
+def load_facts(profile):
+    """-> {key: value or None}; None for unknown or no profile."""
+    if not profile:
+        return {}
+    try:
+        import json
+        f = json.load(open(os.path.join(profile, 'facts.json'), encoding='utf-8'))['facts']
+    except (ValueError, OSError, KeyError, TypeError):
+        return {}
+    return {k: (None if v.get('value') == 'unknown' else v.get('value')) for k, v in f.items()}
+
+
+def literal_free(line):
+    """the line with every quoted literal blanked out, same length"""
+    out, q = [], ''
+    for c in line:
+        if q:
+            out.append(' ')
+            if c == q:
+                q = ''
+        elif c in "'\"":
+            q = c
+            out.append(' ')
+        else:
+            out.append(c)
+    return ''.join(out)
+
+
+def comment_findings(text, sign):
+    """Under a `;` profile: a `#` comment does not exist. -> [finding]"""
+    if sign != ';':
+        return []
+    probs = []
+    for n, l in enumerate(text.split('\n'), 1):
+        s = l.lstrip()
+        if s.startswith('#'):
+            probs.append(f"line {n}: '#' is no comment sign in this Studio, ';' is -- "
+                         f"'{s[:40]}'")
+        elif ' ##' in literal_free(l):
+            probs.append(f"line {n}: in-line '##' -- this Studio writes ';;'")
+    return probs
+
+
+def to_hash_comments(text):
+    """`;`/`;;` -> `#`/`##`, line for line, literals untouched: the other blades
+    know `#` only (5z2). Line numbers stay."""
+    out = []
+    for l in text.split('\n'):
+        s = l.lstrip()
+        ind = l[:len(l) - len(s)]
+        if s.startswith(';;'):
+            l = ind + '##' + s[2:]
+        elif s.startswith(';'):
+            l = ind + '#' + s[1:]
+        else:
+            i = literal_free(l).find(' ;;')
+            if i >= 0:
+                l = l[:i] + ' ##' + l[i + 3:]
+        out.append(l)
+    return '\n'.join(out)
+
+
+def line_count(text):
+    lines = text.split('\n')
+    while lines and lines[-1] == '':
+        lines.pop()
+    return len(lines)
+
+
+def limit_findings(text, limit):
+    if not limit:
+        return []
+    n = line_count(text)
+    if n > limit:
+        return [f"{n} lines -- a method takes {limit} in this Studio, the script "
+                f"does not run (lore 6.3); split it and call on"]
+    return []
+
+
+def vocab_line(profile=None):
     """Which help and which libraries the vocabulary was built from."""
     try:
         import json
-        b = json.load(open(blade_path('notation_vocab.json'),
+        b = json.load(open(os.path.join(profile, 'notation_vocab.json') if profile
+                           else blade_path('notation_vocab.json'),
                            encoding='utf-8')).get('built_from', {})
     except (ValueError, OSError, TypeError):
         return "vocabulary: unreadable"
@@ -113,6 +249,9 @@ def blade_path(name):
     return None
 
 
+PROFILE_ENV = dict(os.environ)
+
+
 def run(blade, path, *extra):
     p = blade_path(blade)
     if p is None:
@@ -120,7 +259,7 @@ def run(blade, path, *extra):
         return 0
     print(f"--- {blade}")
     cmd = [sys.executable, p, path] + [e for e in extra if e]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, env=PROFILE_ENV)
     out = (r.stdout or '') + (r.stderr or '')
     print('\n'.join('    ' + l for l in out.rstrip('\n').split('\n')))
     return r.returncode
@@ -223,8 +362,12 @@ def check_jump_coverage(text):
 # own test bench: one that hits LESS than this means a rule was lost, one that
 # hits MORE means a rule changed -- both are reported. Measured against an
 # export of Executor 1.0.0; the probes that check jump lines and generated
-# bodies need that export. Changing a blade on purpose means changing its row
-# here in the same delivery.
+# bodies need that export. Since thread 091 they run against the frozen
+# selftest_export/Executor when no --export is given (cut from
+# Executor_2026-11-10_11-03-50; with that full export the rows are the same).
+# Changing a blade on purpose means changing its row here in the same delivery.
+# Thread 102: check_header 2b (no STUDIO line, a NOTE) - eight rows got one header NOTE more.
+# Thread 109: probe_neg_emittedb10 - a generated body before Studio 10 is read with ';' (check_emitted, _vars).
 SELFTEST = {
     'probe_neg_arity': 'notation=2/0',
     'probe_neg_assignargs': 'notation=2/0 emitted_vars=0/1',
@@ -233,26 +376,32 @@ SELFTEST = {
     'probe_neg_cmdform': 'commands=6/0 variables=4/0 blocks=2/0',
     'probe_neg_colsubtype': 'define=2/0 reserved=1/0',
     'probe_neg_constfamily': 'constants=2/0',
-    'probe_neg_createdclass': 'notation=1/0 header=0/1 jumplinks=1/0',
-    'probe_neg_cresult': 'notation=1/0 stamp=0/1 header=1/1 delivery=3/0',
-    'probe_neg_dqcomment': 'notation=1/0 stamp=0/1 header=0/1',
+    'probe_neg_createdclass': 'notation=1/0 header=0/2 jumplinks=1/0',
+    'probe_neg_cresult': 'notation=1/0 stamp=0/1 header=1/2 delivery=3/0',
+    'probe_neg_dqcomment': 'notation=1/0 stamp=0/1 header=0/2',
     'probe_neg_emitted': 'emitted=3/0 emitted_vars=0/1',
     'probe_neg_emittedblock': 'emitted=4/0 emitted_vars=1/1',
+    'probe_neg_emittedlines': 'emitted=3/0 emitted_vars=1/1',
+    'probe_neg_emittedb10': 'emitted=1/0',
     'probe_neg_emptyassign': 'idempotent=1/0',
     'probe_neg_funcs': 'notation=1/0 blocks=1/0',
+    'probe_neg_infoline': 'jumplinks=3/0',
     'probe_neg_jumpform': 'jumplinks=5/0',
-    'probe_neg_lineassign': 'emitted_vars=2/2 header=0/2',
+    'probe_neg_lineassign': 'emitted_vars=2/2 header=0/3',
     'probe_neg_lvardefs': 'jumplinks=5/0',
     'probe_neg_methname': 'notation=1/0',
-    'probe_neg_notation': 'notation=4/1 stamp=0/1 header=0/1',
+    'probe_neg_nameparens': 'notation=1/0',
+    'probe_neg_notation': 'notation=4/1 stamp=0/1 header=0/2',
     'probe_neg_padding': 'notation=1/0',
+    'probe_neg_payloadsigns': 'jumplinks=3/0',
     'probe_neg_quotes': 'variables=1/0',
     'probe_neg_refcol': 'notation=1/0 define=1/0',
     'probe_neg_reserved': 'reserved=6/0',
-    'probe_neg_runsin': 'header=1/0',
-    'probe_neg_stamp': 'stamp=1/0 header=0/1',
+    'probe_neg_runsin': 'header=1/1',
+    'probe_neg_stamp': 'stamp=1/0 header=0/2',
     'probe_neg_types': 'variables=4/0',
     'probe_neg_unterminated': 'notation=1/0',
+    'probe_neg_versionletter': 'header=1/1',
     'probe_neg_vardef': 'notation=0/1',
 }
 # Generic notes that say what a blade did NOT look at; they are not findings.
@@ -277,34 +426,134 @@ def signature(output):
                     for b, (h, s) in hits.items())
 
 
-def selftest(export):
-    """Run every probe beside the blades and compare with SELFTEST."""
-    if not export or not os.path.isdir(export):
-        print("--selftest needs --export <the JSON export of Executor 1.0.0>: "
-              "the jump-line and generated-body probes are checked against it")
+# Probes whose expected row can only be met with the Executor export: they
+# check jump lines, generated bodies or calls of the library's own methods.
+# Without --export they are skipped and the selftest says so (thread 088).
+# Measured 088: run without --export, these thirteen and no other differ;
+# probe_neg_emittedlines (094) is the fourteenth, probe_neg_emittedb10 (109) the fifteenth.
+NEEDS_EXPORT = {'probe_neg_assignargs', 'probe_neg_createdclass', 'probe_neg_cresult',
+                'probe_neg_emitted', 'probe_neg_emittedblock', 'probe_neg_emittedlines',
+                'probe_neg_emittedb10',
+                'probe_neg_infoline',
+                'probe_neg_jumpform', 'probe_neg_lineassign', 'probe_neg_lvardefs',
+                'probe_neg_methname', 'probe_neg_notation', 'probe_neg_payloadsigns',
+                'probe_neg_types'}
+
+
+def facts_controls(facts):
+    """The two fact rules against texts made here, like check_danger's
+    controls: each must fire on its case and stay quiet on its control."""
+    bad, out = 0, []
+    sign, limit = facts.get('comment'), facts.get('method_lines')
+    if sign == ';':
+        cases = [(comment_findings('# a comment', ';'), 1, "'#' line"),
+                 (comment_findings("Calculate x as 1 ## note", ';'), 1, "in-line '##'"),
+                 (comment_findings("; a comment\nCalculate x as '## not one' ;; note", ';'), 0,
+                  "';' line, '##' in a literal, ';;'"),
+                 (to_hash_comments("; c\nCalculate x as ';;' ;; n").split('\n'), 2, 'turned')]
+        for got, want, what in cases:
+            if what == 'turned':
+                ok = got == ['# c', "Calculate x as ';;' ## n"]
+            else:
+                ok = len(got) == want
+            out.append(f"{'ok  ' if ok else 'FAIL'} comment sign: {what}")
+            bad += not ok
+    elif sign:
+        out.append(f"ok   comment sign {sign!r}: no rule (the default form)")
+    else:
+        out.append("NOTE comment sign unknown in this profile: NOT checked")
+    if limit:
+        a = limit_findings('x\n' * limit, limit)
+        b = limit_findings('x\n' * (limit + 1), limit)
+        ok = not a and len(b) == 1
+        out.append(f"{'ok  ' if ok else 'FAIL'} method lines: {limit} pass, {limit + 1} fail")
+        bad += not ok
+    else:
+        out.append("NOTE method line limit unknown in this profile: NOT checked")
+    return bad, out
+
+
+def frozen_source():
+    """What the frozen export was cut from -- its SOURCE.txt, first line."""
+    p = os.path.join(os.path.dirname(SELFTEST_EXPORT), 'SOURCE.txt')
+    try:
+        return open(p, encoding='utf-8').readline().strip() or 'source unknown'
+    except OSError:
+        return 'no SOURCE.txt'
+
+
+def selftest(export, studio=None):
+    """Run every probe beside the blades and compare with SELFTEST, or with
+    the rows a profile's selftest.json accepted."""
+    profile, err = resolve_profile(studio)
+    if err:
+        print(err)
         return 2
+    if export and not os.path.isdir(export):
+        print(f"--export {export}: not a folder")
+        return 2
+    frozen = False
+    if not export and os.path.isdir(SELFTEST_EXPORT):
+        export, frozen = SELFTEST_EXPORT, True
+    rows, why = dict(SELFTEST), {}
+    if profile:
+        missing = [f for f in PROFILE_FILES if not os.path.isfile(os.path.join(profile, f))]
+        if missing:
+            print(f"PROFILE {os.path.basename(profile)} INCOMPLETE -- missing: {', '.join(missing)}")
+            return 2
+        sp = os.path.join(profile, 'selftest.json')
+        if os.path.isfile(sp):
+            import json
+            acc = json.load(open(sp, encoding='utf-8'))
+            for k, v in acc.get('rows', {}).items():
+                rows[k] = v
+            why = acc.get('why', {})
+    print(vocab_line(profile))
+    if frozen:
+        print(f"export: the frozen selftest export ({frozen_source()})")
+    elif export:
+        print(f"export: {export}")
+    else:
+        print(f"NOTE no --export and no {os.path.relpath(SELFTEST_EXPORT, HERE)}: "
+              f"{len(NEEDS_EXPORT)} probe(s) that check against the "
+              f"Executor's own methods are SKIPPED")
     import glob
     found = {os.path.splitext(os.path.basename(f))[0]: f
              for f in glob.glob(os.path.join(HERE, 'probe_neg_*.txt'))}
     bad = 0
-    for name in sorted(set(found) | set(SELFTEST)):
+    for name in sorted(set(found) | set(rows)):
         if name not in found:
             print(f"FAIL {name}: in the table, but the file is missing")
             bad += 1
             continue
-        if name not in SELFTEST:
+        if name not in rows:
             print(f"FAIL {name}: probe file without an expected row in SELFTEST")
             bad += 1
             continue
-        r = subprocess.run([sys.executable, os.path.abspath(__file__),
-                            '--export', export, found[name]],
-                           capture_output=True, text=True)
+        if not export and name in NEEDS_EXPORT:
+            print(f"skip {name}: needs --export")
+            continue
+        cmd = [sys.executable, os.path.abspath(__file__), '--facts-off']
+        if studio:
+            cmd += ['--studio', studio]
+        if open(found[name], encoding='utf-8').read().startswith(';'):
+            # a probe in the form before 10 names its own STUDIO and needs its facts (109)
+            cmd = [sys.executable, os.path.abspath(__file__)]
+        if export:
+            cmd += ['--export', export]
+        r = subprocess.run(cmd + [found[name]], capture_output=True, text=True)
         got = signature((r.stdout or '') + (r.stderr or ''))
-        if got == SELFTEST[name]:
-            print(f"ok   {name}: {got}")
+        tag = ' (profile)' if rows[name] != SELFTEST.get(name) else ''
+        if got == rows[name]:
+            print(f"ok   {name}: {got}{tag}" + (f" -- {why[name]}" if name in why else ''))
         else:
             bad += 1
-            print(f"FAIL {name}\n     expected {SELFTEST[name]}\n     got      {got}")
+            print(f"FAIL {name}\n     expected {rows[name]}{tag}\n     got      {got}")
+    if profile:
+        print('--- facts.json')
+        fb, lines = facts_controls(load_facts(profile))
+        print('\n'.join('    ' + l for l in lines))
+        bad += fb
     d = blade_path('check_danger.py')
     r = subprocess.run([sys.executable, d, '--selftest'], capture_output=True, text=True)
     print('--- check_danger.py --selftest')
@@ -315,19 +564,124 @@ def selftest(export):
     return 0 if bad == 0 else 1
 
 
+def take(args, opt):
+    if opt in args:
+        i = args.index(opt)
+        val = args[i + 1] if i + 1 < len(args) else None
+        return val, args[:i] + args[i + 2:]
+    return None, args
+
+
+def check_file(path, export, studio_opt, facts_on):
+    """-> rc for one file"""
+    text = open(path, encoding='utf-8', errors='replace').read()
+    print(f"\n=== {os.path.basename(path)} " + "=" * max(4, 56 - len(os.path.basename(path))))
+
+    m = RE_STUDIO.search(text)
+    studio = studio_opt or (m.group(1) if m else None)
+    profile, err = resolve_profile(studio)
+    if err:
+        print(f"--- studio\n    -> {err}")
+        print(f"\n>>> {os.path.basename(path)}: PROBLEMS FOUND -- do not deliver")
+        return 1
+    if profile:
+        missing = [f for f in PROFILE_FILES if not os.path.isfile(os.path.join(profile, f))]
+        if missing:
+            print(f"--- studio\n    -> profile {os.path.basename(profile)} incomplete, "
+                  f"missing: {', '.join(missing)} -- build_profile.py")
+            print(f"\n>>> {os.path.basename(path)}: PROBLEMS FOUND -- do not deliver")
+            return 1
+        PROFILE_ENV['OMNIS_BLADES_PROFILE'] = profile
+    else:
+        PROFILE_ENV.pop('OMNIS_BLADES_PROFILE', None)
+    print(vocab_line(profile) + (f"  [STUDIO {studio}]" if studio else ''))
+    if not studio and re.search(r'^\s*;\s*(GENERATOR|READER|PROBE):', text, re.M):
+        print("--- studio\n    NOTE the header is in the ';' form of a Studio before 10, "
+              "but no STUDIO line names it -- checked as 10.22 (`; STUDIO: 4.2`)")
+
+    rc = 0
+    facts = load_facts(profile) if facts_on else {}
+    sign = facts.get('comment')
+    if profile and facts_on:
+        found = comment_findings(text, sign) + limit_findings(text, facts.get('method_lines'))
+        unknown = [k for k in ('comment', 'method_lines') if facts.get(k) is None]
+        if found or unknown:
+            print("--- studio facts")
+            for f in found:
+                print(f"    -> {f}")
+            for k in unknown:
+                print(f"    NOTE {k} unknown for this Studio -- NOT checked")
+        if found:
+            rc = 1
+    # the other blades know `#` only: they read a copy turned to `#`
+    work = path
+    if sign == ';':
+        PROFILE_ENV['OMNIS_BLADES_COMMENT'] = ';'   # check_emitted(_vars) read the generated body with ';' (109)
+    else:
+        PROFILE_ENV.pop('OMNIS_BLADES_COMMENT', None)
+    if sign == ';':
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix='blades_')
+        work = os.path.join(tmp, os.path.basename(path))
+        open(work, 'w', encoding='utf-8').write(to_hash_comments(text))
+        text = to_hash_comments(text)
+
+    blades = list(ALWAYS)
+    has_header = any(mk in text for mk in HEADER_MARKS)
+    has_ops = any(l.strip() and not l.strip().startswith('#')
+                  for l in text.split('\n'))
+    if has_header:
+        blades.append('check_header.py')
+    has_jumps = 'JUMP LINKS' in text.upper()
+
+    for b in blades:
+        # check_notation.py needs the export too: without it the library's
+        # OWN methods are unknown to rule 4 and get reported as invented.
+        # check_emitted.py hands the export straight on to check_notation
+        # for the same reason -- a generated body calls the library's own
+        # methods more often than a script does.
+        if b in ('check_notation.py', 'check_emitted.py',
+                 'check_emitted_vars.py') and export:
+            rc = max(rc, run(b, work, '--export', export))
+        else:
+            rc = max(rc, run(b, work))
+
+    if has_jumps:
+        if export:
+            rc = max(rc, run('check_jumplinks.py', work, export))
+        else:
+            print("--- check_jumplinks.py")
+            print("    NOTE no --export <root> given -- jump lines were NOT "
+                  "verified against a library. Syntax and existence unchecked.")
+
+    cov = check_jump_coverage(text) + check_result_delivery(text)
+    if cov:
+        print("--- delivery coverage")
+        for c in cov:
+            print(f"    -> {c}")
+        rc = max(rc, 1)
+
+    if not has_header and has_ops:
+        print("--- check_header.py")
+        print("    NOTE no header line found -- header blade skipped. "
+              "Fine for a probe; NOT fine for a generator.")
+
+    print(f"\n>>> {os.path.basename(path)}: "
+          f"{'CLEAN' if rc == 0 else 'PROBLEMS FOUND -- do not deliver'}")
+    return rc
+
+
 def main():
     args = sys.argv[1:]
-    export = None
-    if '--export' in args:
-        i = args.index('--export')
-        if i + 1 < len(args):
-            export = args[i + 1]
-        args = args[:i] + args[i + 2:]
+    export, args = take(args, '--export')
+    studio, args = take(args, '--studio')
+    facts_on = '--facts-off' not in args
+    args = [a for a in args if a != '--facts-off']
     if '--selftest' in args:
-        return selftest(export)
+        return selftest(export, studio)
     args = [a for a in args if os.path.isfile(a)]
     if not args:
-        print("usage: python3 check_all.py [--export <root>] <script.txt> ...")
+        print("usage: python3 check_all.py [--studio <v>] [--export <root>] <script.txt> ...")
         return 2
 
     missing = [f for f in DATA_FILES if blade_path(f) is None]
@@ -338,59 +692,10 @@ def main():
         print("  the vocabulary:  python3 build_notation_vocab.py --help-root "
               "<help folder> [--export <library export> ...]")
         return 2
-    print(vocab_line())
 
     worst = 0
     for path in args:
-        text = open(path, encoding='utf-8', errors='replace').read()
-        print(f"\n=== {os.path.basename(path)} " + "=" * max(4, 56 - len(os.path.basename(path))))
-
-        blades = list(ALWAYS)
-        has_header = any(m in text for m in HEADER_MARKS)
-        has_ops = any(l.strip() and not l.strip().startswith('#')
-                      for l in text.split('\n'))
-        if has_header:
-            blades.append('check_header.py')
-        has_jumps = 'JUMP LINKS' in text.upper()
-
-        rc = 0
-        for b in blades:
-            # check_notation.py needs the export too: without it the library's
-            # OWN methods are unknown to rule 4 and get reported as invented.
-            # check_emitted.py hands the export straight on to check_notation
-            # for the same reason -- a generated body calls the library's own
-            # methods more often than a script does.
-            if b in ('check_notation.py', 'check_emitted.py',
-                     'check_emitted_vars.py') and export:
-                rc = max(rc, run(b, path, '--export', export))
-            else:
-                rc = max(rc, run(b, path))
-
-        if has_jumps:
-            if export:
-                rc = max(rc, run('check_jumplinks.py', path, export))
-            else:
-                print("--- check_jumplinks.py")
-                print("    NOTE no --export <root> given -- jump lines were NOT "
-                      "verified against a library. Syntax and existence unchecked.")
-
-        cov = check_jump_coverage(text) + check_result_delivery(text)
-        if cov:
-            print("--- delivery coverage")
-            for c in cov:
-                print(f"    -> {c}")
-            rc = max(rc, 1)
-
-        worst = max(worst, rc)
-
-        if not has_header and has_ops:
-            print("--- check_header.py")
-            print("    NOTE no header line found -- header blade skipped. "
-                  "Fine for a probe; NOT fine for a generator.")
-
-        print(f"\n>>> {os.path.basename(path)}: "
-              f"{'CLEAN' if rc == 0 else 'PROBLEMS FOUND -- do not deliver'}")
-
+        worst = max(worst, check_file(path, export, studio, facts_on))
     return 0 if worst == 0 else 1
 
 

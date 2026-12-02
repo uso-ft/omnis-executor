@@ -51,6 +51,9 @@ For parts.$line from 1 to parts.$linecount step 1
 		Else If seg='$clib'
 			Set reference ref to $clib
 			Calculate refKind as 2 ## a library
+		Else If pos(con(',',low(seg),','),',$cinst,$cclass,$cmethod,$cobj,$cfield,$ctarget,$crecipient,$ccompevent,$cparmcount,$inherited,')>0
+			# bound to the method that runs: in a Tool method $cinst would be Tool itself (_____255_Tool as a title, thread 071)
+			Quit method ''
 		Else If left(seg,1)='$'
 			If $root.[seg].$cando
 				Set reference ref to $root.[seg] ## '$libs.Executor' without the leading '$root.'

@@ -1,0 +1,10 @@
+# PROBE: probe_neg_versionletter v1a — 2026-11-04 11:30 — check_header rule 1b: a letter after the version number
+# CREATES:  nothing
+# MODIFIES: nothing
+# REMOVES:  nothing
+# RUNS-IN:  EXECUTOR 1.0
+#
+# Negative probe of check_header rule 1b (thread 076): the version is 'v' and digits only. $parseHeader reads
+# 'v1' out of 'v1a', and the title and run folder lose the letter. With 'v1' the same text passes.
+Calculate result as con('run ',#T,' — probe_neg_versionletter v1a',kCr)
+Quit method result

@@ -39,7 +39,7 @@
 		"iconid": 0,
 		"inactnorec": false,
 		"keyevents": false,
-		"left": 837,
+		"left": 896,
 		"mouseevents": false,
 		"nodropcursor": 0,
 		"nogray": false,
@@ -52,17 +52,17 @@
 		"subwindowstyle": false,
 		"text": {
 			"type": 0,
-			"calc": "Save to Snippets..."
+			"calc": "Save..."
 		},
 		"textcolor": "RGB(0,0,34)",
 		"tooltip": {
 			"type": 0,
-			"calc": "Save current Text to Snippets Folder"
+			"calc": "Save to Snippets..."
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 138,
+		"top": 115,
 		"userinfo": "",
 		"visible": true,
-		"width": 162
+		"width": 50
 	}
 }

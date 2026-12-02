@@ -74,7 +74,7 @@
 			"calc": "Empty: Break if error stops at every error. A text: only at errors whose code, text, running line or location contain it (case-insensitive). Ignored errors never stop."
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 282,
+		"top": 291,
 		"unqindex": false,
 		"uppercase": false,
 		"userinfo": "",

@@ -29,6 +29,10 @@ If flag1
 	Do iFileOps.$closefile()
 	
 	OK message {Snippet saved:////[name]}
+	# The menu Snippets shows the new file at once.
+	If $imenus.$findname('mSnippets')
+		Do $imenus.$findname('mSnippets').$build()
+	End If
 Else
 	Do iFileOps.$getlasterror(errText) Returns flag1
 	OK message Save failed {[errText]}

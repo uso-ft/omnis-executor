@@ -31,6 +31,7 @@ End If
 If pJumpsIfPossible_opt
 	Calculate iVersionWarnedRun as ''
 	Calculate iVersionWarnedJump as ''
+	Calculate cJumpLinks.$line as 0
 End If
 
 If pJumpsIfPossible_opt&cViewAuto

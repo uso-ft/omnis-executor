@@ -62,7 +62,7 @@
 			"calc": "On loading from the log or a snippet the view follows the content: Script, Split or Jump. Unchecked: only the buttons change the view"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 54,
+		"top": 31,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

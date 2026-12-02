@@ -1,0 +1,33 @@
+# Shows the last run folder - the highest name in execRuns, the names begin with a sortable stamp - selected:
+# macOS Finder reveal, Windows explorer.exe /select (foldermenu v1). No run folder yet: a message.
+Calculate lBase as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execRuns',sys(9))
+Calculate lPath as ''
+If FileOps.$doesfileexist(lBase)
+	Do FileOps.$filelist(kFileOpsIncludeDirectories,lBase,kFileOpsInfoName+kFileOpsInfoFullName) Returns lList
+	Do lList.$sort($ref.name,kTrue)
+	For lList.$line from 1 to lList.$linecount step 1
+		If (len(lPath)=0)&(mid(lList.name,1,1)<>'.')
+			Calculate lPath as lList.fullname
+		End If
+	End For
+End If
+If len(lPath)=0
+	OK message Folders {No run yet.//[lBase]}
+	Quit method
+End If
+If mid(lPath,len(lPath),1)=sys(9)
+	Calculate lPath as mid(lPath,1,len(lPath)-1)
+End If
+If sys(6)='X'
+	Calculate lRc as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',lPath,'"'),lRes,lErr)
+	If lRc=0
+		Calculate lRc as $root.$runapplescript('tell application "Finder" to activate',lRes,lErr)
+	End If
+	If lRc<>0
+		OK message Folders {The Finder did not show the folder (code [lRc]).//[lPath]}
+	End If
+Else
+	Calculate lExe as 'C:\Windows\explorer.exe'
+	Calculate lArg as con('/select,"',lPath,'"')
+	Launch program [lExe],[lArg]
+End If

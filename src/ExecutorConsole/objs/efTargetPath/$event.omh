@@ -3,11 +3,3 @@ On evAfter
 	Set reference iTargetRef to iTools.$pathToRefQuiet(cTargetPath) ## silent, reads Lib.Class, and agrees with the colour $redrawPathField gives the field
 	Do $cinst.$logSetValues()
 	Do $cfield.$redraw()
-	
-	
-On evKey
-	If pSystemKey=kTabKey&#SHIFT
-		# in field order
-	Else If pSystemKey=kTabKey
-		# in field order
-	End If

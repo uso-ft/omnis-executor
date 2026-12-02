@@ -1,0 +1,39 @@
+{
+	"classtype": "kMenu",
+	"omnisversion": "10.2",
+	"internalversion": 12,
+	"designtaskname": "",
+	"nextident": 1001,
+	"cvardefs": [
+
+	],
+	"ivardefs": [
+
+	],
+	"properties": {
+		"canremotedebugwhenlocked": false,
+		"collectperformancedata": false,
+		"componenticon": 0,
+		"componenttype": "kCompStoreHidden",
+		"createdate": "2026-11-05 23:07:29",
+		"desc": "",
+		"editor": "",
+		"editordata": "",
+		"enabled": true,
+		"external": false,
+		"helpfile": 0,
+		"helptext": "",
+		"inheritedorder": 0,
+		"issupercomponent": false,
+		"moddate": "2026-11-17 23:25:05",
+		"showascheckedout": false,
+		"title": {
+			"type": 0,
+			"calc": "Snippets"
+		},
+		"userinfo": "",
+		"users": "12345678",
+		"vcsrevision": 0,
+		"version": "1.1.0"
+	}
+}

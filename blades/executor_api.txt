@@ -1,0 +1,9 @@
+# executor_api.txt -- the PUBLIC methods of the Executor, the ones a script may call (CONTRACT.md §1.2).
+# Read by check_notation.py (rule 4, tier `contract`): a script in ANY project may use these names
+# without an Executor export. Every other method of Tool is internal; a script that calls one is
+# written against this library, not against the contract, and needs the Executor export to pass.
+# This is the Executor's file, not a Studio version's: it stays beside the blades, never in profiles/.
+# Changed only together with CONTRACT.md §1.2.
+#
+# name	object	since	source
+$collectObjects	tools	1.0	CONTRACT.md §1.2

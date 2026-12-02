@@ -1,0 +1,192 @@
+; GENERATOR: lbsconvexport_b10 v4 - 2026-11-29 11:20 - copies the file of a library without a JSON export, opens the copy converted, exports it as JSON, zips json/ and shows the zip (macOS and Windows)
+; CREATES:  nothing
+; MODIFIES: nothing
+; REMOVES:  nothing
+; RUNS-IN:  EXECUTOR 1.0
+; STUDIO:   8.1.7
+;
+; WHAT IT IS FOR
+; An Omnis before 8.1.7 (4.2, 4.3, 5, 6, 8.0) has no JSON export (lore 11.8). A COPY of its library file is opened here,
+; converted without prompts, and exported; json/ is zipped and sent back. The export shows what this Omnis makes of the
+; old library, not what the old Omnis stored. 8.1.7 is the first Omnis with $exportjson; from Studio 10 on: lbsconvexport v4.
+; v2: the version of THIS Omnis, sys(1), in the names of the run folder and the zip (as lbsconvexport v2); ran 10:56 in 8.1.7.2.
+; v3: the class count of the copy with $ignoreexternal kTrue (reversible block, as slice_b10): v2 read 1 of 36 (lore 11.8);
+; ran 11:14. v4: step 7, the manifest.
+;
+; WHAT IT DOES - as lbsconvexport v4 (v1 ran 08:07 on macOS 10.22)
+; 1. The old file is named in the ADAPT HERE line below; factory: empty. A path that exists is taken; empty, or a path that
+;    does not exist: a dialog asks for the file. Cancel: nothing is done. Close the file in the old Omnis first.
+; 2. Every open library whose file lies in an "upgraded" folder (a copy of an earlier run) is closed.
+; 3. The file is copied to upgraded/<name>_<version>_<date>_<time>/ BESIDE the old file and the copy is opened as <name>_conv,
+;    without its startup task, with "Convert without user prompts". The old file is never opened and never written.
+; 4. The copy is exported as JSON into json/ in the same folder; every error row and warning is listed.
+; 5. json/ is zipped into <name>_conv_<version>_<date>_<time>.zip beside it. macOS: zip in the shell through $runapplescript.
+;    Windows: the tar.exe of Windows through Launch program ... Returns.
+; 6. The zip selected: macOS in the Finder, Windows in the Explorer (explorer.exe /select). No zip: json/ is shown.
+; 7. The copy stays OPEN; the next run closes it (step 2). The verdict reads "conflict" (a whole new library, cookbook).
+;    The manifest lists the copy as "added" when no copy was open at the start, and its classes as "changed" when the
+;    copy of an earlier run was (same name). The 4.2 build has $ignoreexternal kFalse: it lists only the external ones
+;    (11:14: zLoader alone, lore 11.8). Either way the verdict is "conflict".
+;
+; DIFFERENT FROM v1 (8.1.7 help): FileOps.$createdir takes one argument and makes the last folder only - upgraded, the run
+; folder and json are made one by one, each without its trailing separator (as slice_b10). No vars row: locals only.
+; MEASURED by v2, 10:56, 8.1.7.2 macOS: $exportjson(lib,folder,&errors,&warnings), 0 rows; $copyfile to a full file path
+; (the help says it fails on macOS); sys(9) is /, sys(1) 8.1.7.2; no 25216.
+; ASSUMED: the error columns c1, errorcode, errortext as in 10.22 (no error row seen yet); Windows not run.
+; Switch off "Break if error": the export of a library opened without its startup task can raise 25216 (lore 11.5).
+
+Calculate result as con('run ',#T,' - lbsconvexport_b10 v4',kCr,'[system  ]   ',pick(sys(6)='X',pick(sys(6)='N','other','Windows'),'macOS'),', ',sys(1),', separator ',sys(9),kCr)
+If (sys(6)<>'X')&(sys(6)<>'N')
+   Calculate result as con(result,'[system  ]   macOS or Windows only - nothing done',kCr)
+   Quit method result
+End If
+
+Calculate text3 as '' ;; ADAPT HERE: the full path of the old library file, 4.2 saved it without .lbs (factory: empty - a dialog asks)
+
+; ====== SOURCE - the ADAPT HERE path if it exists, else the file is chosen in a dialog (no filter: no .lbs in 4.2)
+Calculate flag3 as kFalse
+If len(text3)>0
+   Calculate flag3 as FileOps.$doesfileexist(text3)
+   If not(flag3)
+      Calculate result as con(result,'[source  ]   ',text3,' does not exist - the dialog asks',kCr)
+   End If
+End If
+If not(flag3)
+   Do FileOps.$getfilename(text3,'Choose the old library') Returns flag3
+   If not(flag3)
+      Calculate result as con(result,'[source  ]   no file chosen. Nothing done.',kCr)
+      Quit method result
+   End If
+End If
+Calculate text as mid(text3,rpos(sys(9),text3)+1,len(text3)) ;; the file name, e.g. Executor, or Executor.lbs
+Calculate name2 as text
+If low(right(name2,4))='.lbs'
+   Calculate name2 as mid(name2,1,len(name2)-4)
+End If
+Calculate name as con(name2,'_conv') ;; the internal name of the copy: the Executor itself is called Executor
+Calculate result as con(result,'[source  ]   ',text3,kCr)
+
+; ====== EARLIER COPIES - every open library whose file lies in an "upgraded" folder is closed
+Calculate text2 as con(sys(9),'upgraded',sys(9))
+Do $root.$libs.$makelist($ref.$name,$ref.$pathname) Returns list
+Calculate count as 0
+For n from 1 to list.$linecount step 1
+   Calculate name3 as list.[n].C1
+   If (low(name3)='executor')|(low(name3)='execscratch')|(low(left(name3,11))='execbackup_')
+   Else If pos(text2,list.[n].C2)>0
+      Close library [name3]
+      Calculate count as count+1
+      Calculate result as con(result,'[close   ]   ',name3,' (',list.[n].C2,') ',pick(isclear($root.$libs.$findname(name3)),'still OPEN','closed'),kCr)
+   End If
+End For
+If count=0
+   Calculate result as con(result,'[close   ]   no copy of an earlier run was open',kCr)
+End If
+If not(isclear($root.$libs.$findname(name)))
+   Calculate result as con(result,'[close   ]   a library called ',name,' is still open and does not lie in an upgraded folder - close it by hand. Nothing done.',kCr)
+   Quit method result
+End If
+
+; ====== COPY - upgraded/<name>_<version>_<date>_<time>/ beside the old file; $createdir makes one folder at a time (8.1.7 help)
+Calculate name3 as con(jst(#D,'D:y-M-D'),'_',jst(#T,'T:H-N-S')) ;; the stamp, for the folder and the zip
+Calculate text2 as con(mid(text3,1,rpos(sys(9),text3)),'upgraded') ;; first the folder upgraded itself
+If not(FileOps.$doesfileexist(text2))
+   Calculate n as FileOps.$createdir(text2)
+   If not(FileOps.$doesfileexist(text2))
+      Calculate result as con(result,'[copy    ]   ',text2,' could not be made, $createdir code ',n,' - nothing done',kCr)
+      Quit method result
+   End If
+End If
+Calculate text2 as con(text2,sys(9),name2,'_',sys(1),'_',name3,sys(9)) ;; v2: sys(1); the run folder, with its separator; text2 holds it to the end
+If FileOps.$doesfileexist(text2)
+   Calculate result as con(result,'[copy    ]   ',text2,' exists already - run again in a second. Nothing done.',kCr)
+   Quit method result
+End If
+Calculate n as FileOps.$createdir(mid(text2,1,len(text2)-1))
+If not(FileOps.$doesfileexist(text2))
+   Calculate result as con(result,'[copy    ]   ',text2,' could not be made, $createdir code ',n,' - nothing done',kCr)
+   Quit method result
+End If
+Calculate n as FileOps.$copyfile(text3,con(text2,text))
+Calculate text3 as con(text2,text) ;; from here on text3 is the copy
+If not(FileOps.$doesfileexist(text3))
+   Calculate result as con(result,'[copy    ]   FAILED, $copyfile code ',n,' - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[copy    ]   ',text3,', code ',n,' where 0 is ok',kCr)
+
+; ====== OPEN - converted without prompts, without the startup task; v3: every class of the copy visible (lore 11.8)
+Begin reversible block
+   Calculate $clib.$ignoreexternal as kTrue
+End reversible block
+Open library (Do not close others,Do not open startup task,Convert without user prompts) [text3],[name]
+Set reference ref2 to $root.$libs.$findname(name)
+If isclear(ref2)
+   Calculate result as con(result,'[open    ]   ',name,' did NOT open - this Omnis did not convert this library, or the file is no library. The copy stays in ',text2,kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[open    ]   ',name,', ',ref2.$classes.$count,' class(es), startup task ',pick(isclear($itasks.$findname(name)),'STARTED','not started'),kCr)
+
+; ====== EXPORT - into json, the folder made and handed over WITHOUT its trailing separator (lore 11.5)
+Calculate text as con(text2,'json')
+Calculate n as FileOps.$createdir(text)
+Calculate flag1 as kFalse
+Do list3.$define()
+Do list.$define()
+Do $root.$exportjson(ref2,text,list3,list) Returns flag1
+Calculate result as con(result,'[export  ]   ',text,' ok ',pick(flag1,'NO','YES'),', ',list3.$linecount,' error row(s), ',list.$linecount,' warning(s); the tree was ',pick(FileOps.$doesfileexist(con(text,sys(9),'library.json')),'NOT written (no library.json)','written'),kCr)
+For n from 1 to list.$linecount step 1
+   Calculate result as con(result,'[warning ]   ',list.[n].C1,' ',list.[n].C2,' ',list.[n].C3,kCr)
+End For
+Calculate count as 0
+For n from 1 to list3.$linecount step 1
+   Calculate result as con(result,'[export  ]   ',list3.[n].c1,' ',list3.[n].errorcode,' ',list3.[n].errortext,kCr)
+   If (list3.[n].errorcode=23470)|(list3.[n].errorcode=23452)
+      Calculate count as count+1
+   End If
+End For
+If count>0
+   Calculate result as con(result,'[export  ]   ',count,' row(s) 23470/23452: run jsonfix on the open copy ',name,kCr)
+End If
+
+; ====== ZIP - json/ into <name>_conv_<version>_<stamp>.zip; macOS: the shell (lore 11.3), Windows: tar.exe (lore 12)
+Calculate name as con(name2,'_conv_',sys(1),'_',name3,'.zip') ;; the zip name; the copy is named by ref2.$name from here on
+Calculate name3 as con(text2,name) ;; the zip path
+Calculate text as ''
+Calculate name2 as ''
+Calculate n as 0
+If sys(6)='X'
+   Calculate text3 as con('do shell script "cd " & quoted form of "',mid(text2,1,len(text2)-1),'" & " && /usr/bin/zip -q -r -X " & quoted form of "',name,'" & " json"')
+   Calculate n as $root.$runapplescript(text3,text,name2)
+Else
+   Calculate text3 as 'C:\Windows\System32\tar.exe'
+   Calculate text as con('-a -c -f "',name3,'" -C "',mid(text2,1,len(text2)-1),'" json')
+   Launch program [text3],[text] Returns name2
+End If
+Calculate flag2 as FileOps.$doesfileexist(name3)
+Calculate result as con(result,'[zip     ]   ',pick(flag2,con('NOT made, code ',n,' ',text,' ',name2,' - zip json',sys(9),' by hand'),name3),kCr)
+If not(flag2)
+   Calculate name3 as con(text2,'json')
+End If
+
+; ====== SHOW - the zip selected: macOS in the Finder, Windows in the Explorer; no zip: json/
+If sys(6)='X'
+   Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',name3,'"'),text,name2)
+   If n=0
+      Calculate n as $root.$runapplescript('tell application "Finder" to activate',text,name2)
+   End If
+   Calculate result as con(result,'[show    ]   ',pick(n=0,con('the Finder did NOT show it, code ',n,' ',name2),con('the Finder shows ',name3)),kCr)
+Else If flag2
+   Calculate text3 as 'C:\Windows\explorer.exe'
+   Calculate text as con('/select,"',name3,'"')
+   Launch program [text3],[text]
+   Calculate result as con(result,'[show    ]   the Explorer shows ',name3,kCr)
+Else
+   Launch program ,[name3]
+   Calculate result as con(result,'[show    ]   the Explorer opens ',name3,kCr)
+End If
+
+; ====== DONE - the copy stays open
+Calculate result as con(result,'[done    ]   ',pick(flag1,'export NOT clean - read the lines above; ','exported: '),text2,' - ',pick(flag2,'zip json/ and send it. ',con('drag ',name,' into the chat. ')),ref2.$name,' stays open; the next run closes it.',kCr)
+
+Quit method result

@@ -1,0 +1,121 @@
+# GENERATOR: lbsexport v4 — 2026-11-30 01:05 — exports an open library as JSON into execExports/lbsexport/, zips it and shows the zip (macOS and Windows)
+# CREATES:  nothing
+# MODIFIES: nothing
+# REMOVES:  nothing
+# RUNS-IN:  EXECUTOR 1.0
+# STUDIO:   10.22
+#
+# WHAT IT IS FOR
+# Whoever checks a script against your library - the blades, or an AI you work with - needs the CURRENT state of that
+# library: its JSON tree. A stale tree makes the check report things that already exist and hide things that changed.
+# Run this script after every run that creates or moves a method, and hand over the zip it makes.
+# It does what the Studio Browser's JSON export does, and zips the tree in the same run.
+#
+# WHAT IT DOES
+# 1. The library is named in the ADAPT HERE line below; factory: empty. Empty, or no open library of that name:
+#    an OK message says so, nothing is done.
+# 2. execExports/lbsexport/<name>_<date>_<time>/<name>/ is made BESIDE THE EXECUTOR: a new folder each run, so no old
+#    tree is updated ($exportjson updates a tree, it does not replace it). The tree goes into <name>/, as the Studio
+#    Browser writes it.
+# 3. Every error row and warning of the export is listed.
+# 4. <name>/ is zipped into <name>_<date>_<time>.zip beside it, <name>/ inside. macOS: zip in the shell. Windows: the
+#    tar.exe of Windows.
+# 5. The zip is shown selected: macOS in the Finder, Windows in the Explorer. No zip: the folder is shown.
+#
+# Before: lbsexport v2 (macOS only, exports/ beside the exported library). v3: Windows, execExports/lbsexport/ beside
+# the Executor (CONTRACT 3.12), the header for a user of the release. v4: the header only - the 25216 note.
+# Expected: one error row 25216 at the export line when the exported library's startup task is not running - a library
+# opened without it, or the Executor itself (the console's playground method holds this script during the run). The
+# export is whole all the same. Switch off "Break if error" for that.
+# MEASURED: the export, zip and Finder with v2 on macOS (every export since thread 082), v3 on macOS 2026-11-29; v3 on
+# Windows 10.22 2026-11-29 (tar.exe zip, one folder at the top, Explorer select).
+# Before Studio 10: lbsexport_b10 (8.1.7 is the lowest Omnis with a JSON export); below 8.1.7: lbsconvexport.
+
+Calculate result as con('run ',#T,' — lbsexport v4',kCr,'[system  ]   ',pick(sys(6)='X',pick(sys(6)='N','other','Windows'),'macOS'),', ',sys(1),kCr)
+If (sys(6)<>'X')&(sys(6)<>'N')
+   Calculate result as con(result,'[system  ]   macOS or Windows only - nothing done',kCr)
+   Quit method result
+End If
+
+Calculate name as '' ## ADAPT HERE: the name of the open library to export, e.g. execScratch (factory: empty)
+
+# ====== SOURCE — the library must be named and open, else an OK message and nothing is done
+Calculate text as ''
+If len(name)=0
+   Calculate text as 'No library is named in the ADAPT HERE line.'
+Else
+   Set reference ref2 to $root.$libs.$findname(name)
+   If isclear(ref2)
+      Calculate text as con('No open library is called ',name,'.')
+   End If
+End If
+If len(text)>0
+   Calculate result as con(result,'[source  ]   ',text,' Nothing done.',kCr)
+   OK message lbsexport (Icon) {[text]//Write the name of an open library into the ADAPT HERE line.//Nothing was done.}
+   Quit method result
+End If
+Calculate result as con(result,'[source  ]   ',name,', ',ref2.$classes.$count,' class(es), ',ref2.$pathname,kCr)
+
+# ====== FOLDER — execExports/lbsexport/<name>_<date>_<time>/<name>/ beside the Executor
+Do vars.$cols.$add('folder',kCharacter,kSimplechar,100000000)
+Calculate name2 as con(jst(#D,'D:y-M-D'),'_',jst(#T,'T:H-N-S')) ## the stamp
+Calculate vars.folder as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execExports',sys(9),'lbsexport',sys(9),name,'_',name2,sys(9))
+If FileOps.$doesfileexist(vars.folder)
+   Calculate result as con(result,'[folder  ]   ',vars.folder,' exists already - run again in a second. Nothing done.',kCr)
+   Quit method result
+End If
+Calculate text3 as con(vars.folder,name,sys(9))
+Do FileOps.$createdir(text3,kTrue)
+Calculate result as con(result,'[folder  ]   ',text3,pick(FileOps.$doesfileexist(text3),' NOT made',''),kCr)
+
+# ====== EXPORT — into <name>/, the folder written WITHOUT its trailing separator (lore 11.5)
+Calculate flag1 as kFalse
+Do list3.$define()
+Do list.$define()
+Do $root.$exportjson(ref2,mid(text3,1,len(text3)-1),list3,list) Returns flag1
+Calculate result as con(result,'[export  ]   ok ',pick(flag1,'NO','YES'),', ',list3.$linecount,' error row(s), ',list.$linecount,' warning(s); the tree was ',pick(FileOps.$doesfileexist(con(text3,'library.json')),'NOT written (no library.json)','written'),kCr)
+For n from 1 to list.$linecount step 1
+   Calculate result as con(result,'[warning ]   ',list.[n].C1,' ',list.[n].C2,' ',list.[n].C3,kCr)
+End For
+For n from 1 to list3.$linecount step 1
+   Calculate result as con(result,'[export  ]   ',list3.[n].c1,' ',list3.[n].errorcode,' ',list3.[n].errortext,kCr)
+End For
+
+# ====== ZIP — <name>/ into <name>_<stamp>.zip; macOS: the shell (lore 11.3), Windows: tar.exe (lore 12)
+Calculate text2 as ''
+Calculate text as ''
+Calculate n as 0
+Calculate name3 as con(vars.folder,name,'_',name2,'.zip')
+If sys(6)='X'
+   Calculate text3 as con('do shell script "cd " & quoted form of "',mid(vars.folder,1,len(vars.folder)-1),'" & " && /usr/bin/zip -q -r -X " & quoted form of "',name3,'" & " " & quoted form of "',name,'"')
+   Calculate n as $root.$runapplescript(text3,text2,text)
+Else
+   Calculate text3 as 'C:\Windows\System32\tar.exe' ## text3 holds the program, as in runzip v2
+   Calculate text as con('-a -c -f "',name3,'" -C "',mid(vars.folder,1,len(vars.folder)-1),'" "',name,'"')
+   Launch program [text3],[text] Returns text2
+End If
+Calculate flag2 as FileOps.$doesfileexist(name3)
+Calculate result as con(result,'[zip     ]   ',pick(flag2,con('NOT made, code ',n,' ',text,' ',text2,' - zip ',name,sys(9),' by hand'),name3),kCr)
+If not(flag2)
+   Calculate name3 as con(vars.folder,name)
+End If
+
+# ====== SHOW — the zip selected: macOS in the Finder, Windows in the Explorer; no zip: the folder
+If sys(6)='X'
+   Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',name3,'"'),text2,text)
+   If n=0
+      Calculate n as $root.$runapplescript('tell application "Finder" to activate',text2,text)
+   End If
+   Calculate result as con(result,'[show    ]   ',pick(n=0,con('the Finder did NOT show it, code ',n,' ',text),con('the Finder shows ',name3)),kCr)
+Else If flag2
+   Calculate text3 as 'C:\Windows\explorer.exe'
+   Calculate text as con('/select,"',name3,'"')
+   Launch program [text3],[text]
+   Calculate result as con(result,'[show    ]   the Explorer shows ',name3,kCr)
+Else
+   Launch program ,[name3]
+   Calculate result as con(result,'[show    ]   the Explorer opens ',name3,kCr)
+End If
+
+Calculate result as con(result,'[done    ]   ',pick(flag1,'export NOT clean - read the lines above; ','exported: '),pick(flag2,con('zip ',name,sys(9),' and hand it over'),'hand over the zip'),kCr)
+Quit method result

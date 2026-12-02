@@ -94,8 +94,8 @@ End While
 If findPos|(edRef.$firstsel<>edRef.$lastsel)
 	# show found selection, or keep selection
 	Queue set current field efScript
-Else
-	# not found, target to find field
+Else If pSoundBell_opt
+	# not found and the bell rang (a button, or a changed find text): back to the find field; a quiet search lets the focus go on (thread 097)
 	Queue set current field efFindScriptText
 End If
 

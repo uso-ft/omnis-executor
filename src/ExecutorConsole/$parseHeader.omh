@@ -1,9 +1,10 @@
 #
 # Takes an executor script and DESCRIBES its header. Decides nothing.
 # Returns a two-column list (field,value); rows appear only when found:
-#   family name version stamp desc marker endheader
+#   family name version stamp desc marker endheader semicolon
 #   plus one row per block field, value RAW and untouched.
 # A row named note carries what could not be read.
+# A row named semicolon: the header has the form before Studio 10 (; GENERATOR:, a script for an Omnis before Studio 10) and was read as a # header (thread 098).
 #
 # Order matters:
 #   - block fields come LAST, with their own variables bp/bq/braw.
@@ -14,6 +15,13 @@
 # dddd-dd-dd for the stamp and  vd for the version.
 Do out.$define(field,value)
 Calculate work as con(kCr,pText,kCr)
+# a header in the form before Studio 10 (; GENERATOR:, a script for an Omnis before Studio 10) is read as a # header, and a row semicolon says so (thread 098)
+If pos(con(kCr,'# GENERATOR:'),work)+pos(con(kCr,'# READER:'),work)+pos(con(kCr,'# PROBE:'),work)=0
+	If pos(con(kCr,'; GENERATOR:'),work)+pos(con(kCr,'; READER:'),work)+pos(con(kCr,'; PROBE:'),work)>0
+		Calculate work as replaceall(work,con(kCr,'; '),con(kCr,'# '))
+		Do out.$add('semicolon','yes')
+	End If
+End If
 If pos(con(kCr,'# END HEADER'),work)
 	Do out.$add('endheader','yes')
 End If
@@ -128,6 +136,7 @@ Do flds.$add('CREATES')
 Do flds.$add('MODIFIES')
 Do flds.$add('REMOVES')
 Do flds.$add('RUNS-IN')
+Do flds.$add('STUDIO')
 For flds.$line from 1 to flds.$linecount step 1
 	Calculate braw as con(kCr,'# ',flds.field,':')
 	Calculate bp as pos(braw,work)

@@ -39,7 +39,7 @@
 		"iconid": 0,
 		"inactnorec": false,
 		"keyevents": false,
-		"left": 837,
+		"left": 911,
 		"mouseevents": false,
 		"nodropcursor": 0,
 		"nogray": false,
@@ -52,7 +52,7 @@
 		"subwindowstyle": false,
 		"text": {
 			"type": 0,
-			"calc": "Assign to Executor"
+			"calc": "Assign"
 		},
 		"textcolor": "RGB(0,0,34)",
 		"tooltip": {
@@ -60,9 +60,9 @@
 			"calc": "Assigns the edited text to the executing method and tests the assignment"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 157,
+		"top": 188,
 		"userinfo": "",
 		"visible": true,
-		"width": 142
+		"width": 70
 	}
 }

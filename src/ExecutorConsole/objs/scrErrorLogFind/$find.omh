@@ -5,4 +5,7 @@ If line
 	Do ref.$sendevent(evClick)
 	Do ref.$redraw()
 	Calculate $ctarget as ref
+Else If pSoundBell_opt
+	# not found and the bell rang (a button, or a changed find text): back to the find field (thread 097)
+	Queue set current field efFindErrorText
 End If

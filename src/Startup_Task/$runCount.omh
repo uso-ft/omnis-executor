@@ -1,0 +1,8 @@
+# $runCount() -> Integer
+# The number of runs through the vessel so far (key ExecutorRuns in ExecutorStore, see $countRun); 0 without the key. Writes nothing. Shown in About.
+Set reference lRef to $clib.$classes.ExecutorStore.$cvardefs.$findname('ExecutorRuns')
+If isclear(lRef)
+	Quit method 0
+End If
+Calculate lCount as lRef.$userinfo
+Quit method lCount

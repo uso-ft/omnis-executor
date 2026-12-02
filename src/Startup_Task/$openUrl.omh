@@ -1,0 +1,11 @@
+# $openUrl(pUrl)
+# Opens a URL in its program: a web page in the default browser, mailto: in the mail program. Called by About and $donateNotice (about_build v1).
+# macOS: AppleScript open location - https and mailto: measured, 10.22 and 4.2 (lore 12). Windows: Launch program with the URL alone after the comma - https and mailto: measured, 10.22 (lore 12).
+If sys(6)='X'
+	Calculate lRc as $root.$runapplescript(con('open location "',pUrl,'"'),lRes,lErr)
+	If lRc<>0
+		OK message Executor {The link did not open (code [lRc]).//[pUrl]}
+	End If
+Else
+	Launch program ,[pUrl]
+End If

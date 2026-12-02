@@ -1,7 +1,7 @@
 {
 	"classtype": "kObjectclass",
 	"omnisversion": "10.2",
-	"internalversion": 8,
+	"internalversion": 9,
 	"designtaskname": "Startup_Task",
 	"cvardefs": [
 
@@ -20,11 +20,11 @@
 		"editordata": "",
 		"external": false,
 		"issupercomponent": false,
-		"moddate": "2026-09-04 21:36:36",
+		"moddate": "2026-11-07 12:05:36",
 		"selfcontained": false,
 		"showascheckedout": false,
 		"userinfo": "",
 		"vcsrevision": 0,
-		"version": "1.0.0"
+		"version": "1.1.0"
 	}
 }

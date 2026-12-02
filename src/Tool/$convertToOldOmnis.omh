@@ -1,0 +1,86 @@
+# $convertToOldOmnis(pText) -> Character: pText with its comments in the form Omnis takes before Studio 10, or pText as it is.
+# Before Studio 10 a comment line starts with ; and an in-line comment is ;; (lore 11.8). A text with no line whose first
+# character, after tabs and spaces, is the hash sign is returned unchanged: it is not written for Studio 10, or it was converted.
+# Converted: every leading hash sign of a comment line to ; (the jump marker becomes ;; =====), the first ' ##' of a comment
+# line (the title of a jump line), the in-line ' ##' of a code line outside literals. Hash variables, #> and literals stay.
+# Above a code line naming something Omnis before Studio 10 does not have (lore 11.8, the most frequent) a comment line
+# '; CHECK STUDIO 10: <names> - not in Omnis <version>' is inserted. The hash and the semicolon are chr(35) and chr(59):
+# the downgrade turns a hash sign in a literal into a semicolon.
+# A converted text says so: '; CONVERTED for Omnis <version> on <date> <time> by the Executor console: ...', the last line
+# of the comment block at the top (the header stays together), or the first line when the text starts with code (owner 074).
+Calculate hashChar as chr(35)
+Calculate semiChar as chr(59)
+If pos(con(kCr,hashChar),con(kCr,replaceall(replaceall(pText,kTab,''),' ','')))=0
+	Quit method pText
+End If
+Do tokens.$define(tok,whole)
+Do tokens.$add(con('isclear',chr(40)),kFalse)
+Do tokens.$add(con('rxpos',chr(40)),kFalse)
+Do tokens.$add(con('split',chr(40)),kFalse)
+Do tokens.$add(con('binfromint32',chr(40)),kFalse)
+Do tokens.$add(con('bintoint32',chr(40)),kFalse)
+Do tokens.$add(con('k32','bitint'),kTrue)
+Do tokens.$add(con('kEFposn','Footer'),kTrue)
+Do tokens.$add(con(chr(36),'objlink'),kTrue)
+Do tokens.$add(con(chr(36),'exportjson'),kTrue)
+Do tokens.$add(con(chr(36),'importjson'),kTrue)
+Do tokens.$add(con(chr(36),'keys'),kTrue)
+Calculate rest as con(pText,kCr)
+Calculate out as ''
+Calculate nChecks as 0
+Calculate inTop as kTrue
+Calculate insertAt as 0
+While len(rest)>0
+	Calculate p as pos(kCr,rest)
+	Calculate lineText as mid(rest,1,p-1)
+	Calculate rest as mid(rest,p+1,len(rest))
+	# the indentation stays as it is
+	Calculate n as 1
+	While mid(lineText,n,1)=kTab|mid(lineText,n,1)=' '
+		Calculate n as n+1
+	End While
+	Calculate ind as mid(lineText,1,n-1)
+	Calculate t as mid(lineText,n,len(lineText))
+	If mid(t,1,1)=hashChar
+		# a comment line: each leading hash sign to a semicolon, then the first ' ##' - the title of a jump line
+		Calculate n as 1
+		While mid(t,n,1)=hashChar
+			Calculate n as n+1
+		End While
+		Calculate t as con(replaceall(mid(t,1,n-1),hashChar,semiChar),mid(t,n,len(t)))
+		Calculate p as pos(con(' ',hashChar,hashChar),t)
+		If p>0
+			Calculate t as con(mid(t,1,p),semiChar,semiChar,mid(t,p+3,len(t)))
+		End If
+	Else If len(t)>0
+		# a code line: the in-line comment outside literals, and what Omnis before Studio 10 does not have
+		Calculate codePart as t
+		Calculate p as $cinst.$posOutsideQuotes(con(' ',hashChar,hashChar),t,kFalse)
+		If p>0
+			Calculate codePart as mid(t,1,p-1)
+			Calculate t as con(mid(t,1,p),semiChar,semiChar,mid(t,p+3,len(t)))
+		End If
+		Calculate found as ''
+		For tokens.$line from 1 to tokens.$linecount step 1
+			If $cinst.$posOutsideQuotes(tokens.tok,codePart,tokens.whole)>0
+				Calculate found as con(found,pick(len(found)>0,'',', '),tokens.tok)
+			End If
+		End For
+		If len(found)>0
+			Calculate out as con(out,ind,semiChar,' CHECK STUDIO 10: ',found,' - not in Omnis ',sys(1),kCr)
+			Calculate nChecks as nChecks+1
+		End If
+	End If
+	Calculate out as con(out,ind,t,kCr)
+	# the comment block at the top ends at the first code line: the remark goes after its last comment line
+	If inTop
+		If mid(t,1,1)=semiChar
+			Calculate insertAt as len(out)
+		Else If len(t)>0
+			Calculate inTop as kFalse
+		End If
+	End If
+End While
+Calculate t as con(semiChar,' CONVERTED for Omnis ',sys(1),' on ',jst(#D,'D:y-M-D'),' ',jst(#T,'T:H:N'),' by the Executor console: comments ',hashChar,' to ',semiChar,' and ',semiChar,semiChar,', ',nChecks,' lines marked CHECK STUDIO 10',kCr)
+Calculate out as con(mid(out,1,insertAt),t,mid(out,insertAt+1,len(out)))
+Quit method mid(out,1,len(out)-1)

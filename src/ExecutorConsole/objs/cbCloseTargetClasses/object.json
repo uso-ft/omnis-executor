@@ -62,7 +62,7 @@
 			"calc": "Closes open editors of the target classes before a run: assigning to a class with an open editor is very slow"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 250,
+		"top": 259,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

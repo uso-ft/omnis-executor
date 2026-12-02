@@ -6,7 +6,7 @@ Usage:
   python3 build_tables.py --help-root <dir> [--out <dir>] [--legacy]
 
   --help-root   the unpacked help folder: the one holding `commands`,
-                `functions` and `notation` (inside omnis_HELP.zip: `omnis`).
+                `functions` and `notation` (inside omnis_help_<version>.zip: `omnis`).
   --out         where the tables are written; default: beside this script,
                 which is where the blades look for them.
   --legacy      rebuild the tables exactly as they were made before 1.0.0
@@ -18,6 +18,7 @@ Writes:
   omnis_error_table.txt      kerr constant <TAB> description
   omnis_reserved_table.txt   the thirteen $-names custom notation may not use
   functions.txt              one function name per line
+  function_arity.txt         function <TAB> least <TAB> most arguments ('*' = open)
 
 Where each table comes from
 ---------------------------
@@ -39,6 +40,10 @@ Functions  The title of every function page, `functions/groups/<group>/*.htm`,
            where it reads `name()`. Static functions of a group
            (`FileOps.$deletefile()`) are notation, not functions, and are
            left to the notation vocabulary.
+Arity      The syntax line of the same pages, `name(a,b[,c]...)`: the
+           arguments before the first `[` are required, `...` leaves the list
+           open. `a|b` in one slot is one argument with two names. Read by
+           check_notation rule 7 (BLADES_SETUP 5z3, 5z6).
 
 --legacy
 --------
@@ -136,6 +141,44 @@ def functions(root):
     return sorted(out)
 
 
+RE_SYNTAX = re.compile(r'<h2>Syntax</h2>(.*?)<h2>', re.S)
+
+
+def arity_of(name, line):
+    """'mid(string,position[,length])' -> (2, 3); open list -> (n, None);
+    None when the line is not `name(...)`."""
+    m = re.fullmatch(re.escape(name) + r'\s*\((.*)\)', line)
+    if not m:
+        return None
+    inner = m.group(1).strip()
+    if not inner:
+        return 0, 0
+    open_ = '...' in inner
+    s = inner.replace('...', '')
+    req = [x for x in s.split('[')[0].split(',') if x.strip()]
+    every = [x for x in re.sub(r'[\[\]]', '', s).split(',') if x.strip()]
+    return len(req), (None if open_ else len(every))
+
+
+def function_arity(root):
+    """-> (rows 'name<TAB>least<TAB>most', names whose syntax line did not read)"""
+    rows, bad = {}, []
+    for f in glob.glob(os.path.join(root, 'functions', 'groups', '*', '*.htm')):
+        page = read(f)
+        m = RE_FUNC_TITLE.fullmatch(title_of(page) or '')
+        if not m:
+            continue
+        name = m.group(1)
+        sm = RE_SYNTAX.search(page)
+        line = re.sub(r'\s+', ' ', html.unescape(RE_TAG.sub('', sm.group(1)))).strip() if sm else ''
+        a = arity_of(name, line)
+        if a is None:
+            bad.append(name)
+            continue
+        rows[name] = f"{name}\t{a[0]}\t{'*' if a[1] is None else a[1]}"
+    return [rows[k] for k in sorted(rows)], sorted(bad)
+
+
 def functions_legacy(root):
     out = set()
     for f in glob.glob(os.path.join(root, 'functions', '**', '*.htm'), recursive=True):
@@ -183,6 +226,11 @@ def main():
     write(a.out, 'omnis_error_table.txt', errors(root), True)
     write(a.out, 'omnis_reserved_table.txt', RESERVED, True)
     write(a.out, 'functions.txt', functions(root), True)
+    arity, unread = function_arity(root)
+    write(a.out, 'function_arity.txt', arity, True)
+    if unread:
+        print(f'  {len(unread)} function page(s) without a readable syntax line, no arity: '
+              + ' '.join(unread))
     if only_text:
         print(f'\n  {len(only_text)} constant(s) found only in help TEXT, not on a constants page'
               f' -- check them if one looks like a typo of the help:')

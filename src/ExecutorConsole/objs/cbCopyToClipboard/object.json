@@ -62,7 +62,7 @@
 			"calc": "Copies the result to the clipboard after each run"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 234,
+		"top": 243,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

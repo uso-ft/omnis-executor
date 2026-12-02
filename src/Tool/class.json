@@ -1,7 +1,7 @@
 {
 	"classtype": "kObjectclass",
 	"omnisversion": "10.2",
-	"internalversion": 216,
+	"internalversion": 223,
 	"designtaskname": "Startup_Task",
 	"cvardefs": [
 		{
@@ -222,11 +222,11 @@
 		"editordata": "",
 		"external": true,
 		"issupercomponent": false,
-		"moddate": "2026-10-01 20:26:09",
+		"moddate": "2026-11-10 22:31:19",
 		"selfcontained": false,
 		"showascheckedout": false,
 		"userinfo": "SYNC 20 Jul 2026 22:45 Executor->ZIDETOOLS",
-		"vcsrevision": 7,
-		"version": "1.0.0"
+		"vcsrevision": 0,
+		"version": "1.1.0"
 	}
 }

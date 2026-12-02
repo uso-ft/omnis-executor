@@ -1,0 +1,15 @@
+# The first line of the file, comment signs and spaces in front stripped: the help text of its menu line.
+Calculate lText as ''
+Do lFile.$openfile(pPath,kTrue) Returns lOk
+If lOk
+	Do lFile.$readcharacter(kUniTypeUTF8,lText,0,0,kTrue) Returns lOk
+	Do lFile.$closefile()
+End If
+Calculate lText as replaceall(lText,kLf,kCr)
+If pos(kCr,lText)>0
+	Calculate lText as mid(lText,1,pos(kCr,lText)-1)
+End If
+While (len(lText)>0)&(pos(mid(lText,1,1),'#; ')>0)
+	Calculate lText as mid(lText,2,len(lText))
+End While
+Quit method lText

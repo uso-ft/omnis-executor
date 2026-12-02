@@ -13,7 +13,10 @@ VOCABULARY (rule 4)
 from the Omnis help (all four trees) and, optionally, the code of the
 libraries whose JSON export it was given. Pass `--export <root>` as well: the
 target library's OWN methods are read from the export, so a method added
-yesterday is not reported as invented. Without the vocabulary the blade
+yesterday is not reported as invented. The export is the library the script
+RUNS AGAINST -- the Executor's only when the script works on the Executor.
+The Executor's PUBLIC methods (CONTRACT.md §1.2) come from `executor_api.txt`
+beside the blades, tier `contract`, in every project and without an export. Without the vocabulary the blade
 refuses to run (BLADE UNUSABLE): a rule that did not run is never reported
 as passed.
 
@@ -31,6 +34,15 @@ Rules enforced
           a prefix WITHOUT executing it, so `.$first.$cando` is correct.
           NOT flagged: a terminal attribute read (`pRef.$lib`, `ref.$classtype`)
           -- brackets only when going through.
+ 1b NAME  `.$name` straight after a `$`-step without `()` reads the name of
+          that ATTRIBUTE, not of the item: `$clib.$name` is the text `$clib`,
+          `$clib().$name` the library's name (lore 1.5; measured in Studio 4.2,
+          2026-11-02). Any `$x.$name` is flagged -- `$clib`, `$ctask`,
+          `$cclass`, `$cinst`, ... -- except `$ref` and `$sendallref`, which
+          stand for the item itself (lore 1.5; the Executor's own code).
+          Text inside a string literal is not judged. NOT seen: a reference
+          held in a list cell or an instance variable, `list.[n].refCol.$name`
+          (lore 1.5) -- the blade cannot tell a column from a reference.
  2 OBJTYPE  `$objtype` collected into a list via `$makelist` yields a STRING;
           comparing it against a numeric kConst never matches. A NOTE, not a
           failure: transferring or displaying the value is fine.
@@ -76,7 +88,22 @@ forms, and reference-chain side effects.
 import sys, re, os, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VOCAB_DEFAULT = os.path.join(HERE, 'notation_vocab.json')
+# A Studio profile (check_all --studio, BLADES_SETUP 5z6) keeps its own data
+# files; check_all names its folder in OMNIS_BLADES_PROFILE. Looked up first.
+DATA = [d for d in (os.environ.get('OMNIS_BLADES_PROFILE'), HERE) if d]
+
+
+def data_file(name):
+    for d in DATA:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return os.path.join(DATA[0], name)
+
+
+VOCAB_DEFAULT = data_file('notation_vocab.json')
+# The Executor's, not a Studio version's: always beside the blades.
+API_DEFAULT = os.path.join(HERE, 'executor_api.txt')
 
 # navigation steps: going THROUGH one of these to another $attribute needs ()
 NAV = ('lib', 'class', 'obj', 'inst', 'method', 'group', 'wind', 'data',
@@ -85,6 +112,9 @@ NAV = ('lib', 'class', 'obj', 'inst', 'method', 'group', 'wind', 'data',
 NO_EXEC = {'cando', 'canassign'}
 
 RE_DEREF = re.compile(r'\$(' + '|'.join(NAV) + r')\.\$(\w+)')
+# rule 1b: `$x.$name` -- the name of the attribute $x, not of the item
+RE_NAME = re.compile(r'(?<![\w$])\$(\w+)\.\$name\b')
+NAME_SELF = {'ref', 'sendallref'}
 RE_MAKELIST = re.compile(r'\$makelist\s*\(([^)]*)\)')
 RE_HASHHASH = re.compile(r'##(\S)')
 
@@ -156,7 +186,7 @@ CMD_TABLE = 'omnis_command_table.txt'
 
 
 def load_commands():
-    for cand in (os.path.join(HERE, CMD_TABLE), CMD_TABLE):
+    for cand in (data_file(CMD_TABLE), CMD_TABLE):
         if os.path.isfile(cand):
             return {l.strip() for l in open(cand, encoding='utf-8',
                                             errors='replace') if l.strip()}
@@ -188,8 +218,9 @@ class Vocab:
         self.sources = []
 
     # Strongest evidence first; a later, weaker source never demotes a token.
+    # `contract`: a public method of the Executor (executor_api.txt).
     # `seen`: known only from library code the vocabulary was built from.
-    PRIORITY = ['own', 'help', 'seen']
+    PRIORITY = ['own', 'contract', 'help', 'seen']
 
     def _add(self, tok, tier):
         k = tok.lower()
@@ -214,6 +245,20 @@ class Vocab:
         self.loaded = True
         self.sources.append(os.path.basename(path))
         return True
+
+    def load_api(self, path):
+        """The Executor's public methods (CONTRACT.md §1.2) -- known in every
+        project, with or without an Executor export."""
+        if not os.path.isfile(path):
+            return 0
+        n = 0
+        for line in open(path, encoding='utf-8'):
+            if line.strip() and not line.startswith('#'):
+                self._add(line.split('\t')[0].strip(), 'contract')
+                n += 1
+        if n:
+            self.sources.append(f"{os.path.basename(path)} ({n})")
+        return n
 
     def load_export(self, root):
         """The target library's own methods -- one .omh file per method."""
@@ -380,10 +425,33 @@ def assign_arity(code):
 #   mid 165x3 65x2  isclear 124x1  isnull 13x1  not 60x1  strtok 13x2
 # An EMPTY argument list is not judged (it turned up only where the scanner met
 # prose), and variadic functions (con, pick, chr, trim, rxpos) are left alone.
+#
+# Since thread 088 the RANGES come from the help of the version in hand:
+# function_arity.txt (build_tables.py, from the syntax line of each function
+# page). The NAMES stay the measured eleven -- the help is the measure of how
+# many, the measurement of which functions are judged at all. In 4.2 `mid`
+# takes three (5z3); with the fixed table 82 calls `mid(a,b)` passed.
+# Without the file the measured 10.22 ranges below apply.
 FUNC_ARITY = {'pos': (2, 2), 'len': (1, 1), 'low': (1, 1), 'upp': (1, 1),
               'left': (2, 2), 'right': (2, 2), 'mid': (2, 3), 'isclear': (1, 1),
               'isnull': (1, 1), 'not': (1, 1), 'strtok': (2, 2)}
-RE_ARITY = re.compile(r'(?<![\w$.])(' + '|'.join(FUNC_ARITY) + r')\s*\(')
+
+
+def load_arity():
+    p = data_file('function_arity.txt')
+    if not os.path.isfile(p):
+        return dict(FUNC_ARITY), False
+    table = {}
+    for l in open(p, encoding='utf-8', errors='replace'):
+        c = l.rstrip('\n').split('\t')
+        if len(c) == 3 and c[1].isdigit():
+            table[c[0]] = (int(c[1]), 99 if c[2] == '*' else int(c[2]))
+    # a name the version's help does not have is rule 5's business, not 7's
+    return {k: table[k] for k in FUNC_ARITY if k in table}, True
+
+
+FUNC_ARITY, ARITY_FROM_HELP = load_arity()
+RE_ARITY = re.compile(r'(?<![\w$.])(' + '|'.join(FUNC_ARITY or ['@@']) + r')\s*\(')
 
 
 def _literal_spans(s):
@@ -480,6 +548,22 @@ def check(path, text, vocab=None):
             probs.append(
                 f"line {n}: '.${step}.${nxt}' needs the dereference brackets "
                 f"-> '.${step}().${nxt}'  (() dereference rule)")
+
+        # --- 1b $x.$name without () ----------------------------------------
+        # Rule 1 already reports `.$lib.$name` and the other NAV steps; this
+        # one reports every other `$x.$name`, once per line and step.
+        for m in RE_NAME.finditer(code_only(raw)):
+            step = m.group(1)
+            if step.lower() in NAME_SELF:
+                continue
+            key = (n, step, 'name')
+            if key in seen:
+                continue
+            seen.add(key)
+            probs.append(
+                f"line {n}: '${step}.$name' reads the name of the attribute "
+                f"-- the text '${step}' -- not the name of the item. Write "
+                f"'${step}().$name'  (lore 1.5, rule 1b)")
 
         # --- 2 OBJTYPE in $makelist ---------------------------------------
         for m in RE_MAKELIST.finditer(code):
@@ -610,6 +694,9 @@ def main():
 
     vocab = Vocab()
     vocab.load_vocab(vocab_path)
+    if vocab.loaded and not vocab.load_api(API_DEFAULT):
+        print(f"NOTE no {os.path.basename(API_DEFAULT)} beside the blades -- the "
+              f"Executor's public methods (CONTRACT.md 1.2) are unknown to rule 4")
     for tok in (own or '').split(','):
         if tok.strip():
             vocab._add(tok.strip(), 'own')

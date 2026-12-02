@@ -40,7 +40,7 @@ On evClick
 					If isclear(vLibRef)
 						Calculate vOut as con(vOut,'the library ',vName,' is not open - skipped. ',kCr)
 					Else
-						Calculate vOut as con(vOut,$itasks.Executor.$restoreClass(vLibRef,iBackupsRef.c2,vRef.$lib()),kCr)
+						Calculate vOut as con(vOut,$itasks.[$clib().$name].$restoreClass(vLibRef,iBackupsRef.c2,vRef.$lib()),kCr)
 					End If
 				End If
 			End If

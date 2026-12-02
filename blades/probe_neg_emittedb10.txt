@@ -1,0 +1,9 @@
+; probe_neg_emittedb10 -- check_emitted and check_emitted_vars before Studio 10: a generated body writes ';'. Must FAIL.
+; STUDIO: 8.1.7
+; Three lines go into the method one call at a time. The first is a comment in the form of 8.1.7 (';'); the second
+; carries '#', no comment sign before 10 (one finding); the third ends in an in-line ';;' comment whose words are no
+; variables. Before thread 109 the blades read ';' as code: the words of both comments counted as unknown names.
+Set reference methodRef to Executor.$classes.Tool.$methods.//$pathToRefQuiet//
+Set reference ref to methodRef.$methodlines.$add('; a comment as 8.1.7 writes it')
+Set reference ref to methodRef.$methodlines.$add('# a comment in the form of Studio 10')
+Set reference ref to methodRef.$methodlines.$add('Calculate n as 1 ;; note lNoSuchName')

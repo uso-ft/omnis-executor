@@ -1,0 +1,16 @@
+{
+ "facts": {
+  "comment": {
+   "from": "11",
+   "source": "author: # since Studio 10 (lore 11.8)",
+   "value": "#"
+  },
+  "method_lines": {
+   "from": "11",
+   "source": "measured, 11.0 macOS (lore 6.3)",
+   "value": 32767
+  }
+ },
+ "help_version": "11.0",
+ "studio": "11.0"
+}

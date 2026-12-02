@@ -1,10 +1,14 @@
-# Load a .txt snippet into cScript via the file dialog. Normalises line endings.
-Calculate basePath as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execSnippets',sys(9))
-Do FileOps.$createdir(basePath,kTrue) Returns flag1
-Calculate chosenPath as basePath
-Do FileOps.$getfilename(chosenPath,'Open snippet','*.txt') Returns flag1
-If not(flag1)
-	Quit method ## user cancelled
+# Load a .txt snippet into cScript via the file dialog or pFilePath_opt. Normalises line endings. cResult becomes pResult_opt: empty, the result of the run before goes.
+If len(pFilePath_opt)
+	Calculate chosenPath as pFilePath_opt
+Else
+	Calculate basePath as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execSnippets',sys(9))
+	Do FileOps.$createdir(basePath,kTrue) Returns flag1
+	Calculate chosenPath as basePath
+	Do FileOps.$getfilename(chosenPath,'Open snippet','*.txt') Returns flag1
+	If not(flag1)
+		Quit method ## user cancelled
+	End If
 End If
 
 Do iFileOps.$openfile(chosenPath,kTrue) Returns flag1
@@ -14,10 +18,15 @@ If flag1
 	Calculate content as replaceall(content,con(kCr,kLf),kCr)
 	Calculate content as replaceall(content,kLf,kCr)
 	Calculate cScript as content
+	Calculate cResult as pResult_opt ## a loaded script has no result yet; mSnippets.$fire says when it loaded and did not run
 	
 	Do $cinst.$logSetValues()
 	Do $cinst.$setExecutorValues(kTrue)
+	# the title of THIS script into the draft row: $setExecutorValues works it out only now (thread 108)
+	Do $cinst.$logSetValues()
 	Do $cinst.$redraw()
+	Calculate iResultLines as $cinst.$objs.dfResult.$linecount
+	Do $cinst.$objs.cbToggleResult.$redraw()
 	If cView<>2
 		Queue set current field efScript
 	End If

@@ -1,0 +1,27 @@
+# Opens a folder beside the library: on macOS in the Finder, on Windows in the Explorer. pName empty: the folder of the library.
+# A folder that does not exist yet is offered for creation first; No does nothing (foldermenu v1).
+Calculate lPath as con(mid(sys(10),1,rpos(sys(9),sys(10))),pName)
+If len(pName)>0
+	If not(FileOps.$doesfileexist(lPath))
+		No/Yes message Folders {[pName] does not exist yet.//Create it now?//[lPath]}
+		If flag false
+			Quit method
+		End If
+		Do FileOps.$createdir(lPath,kTrue)
+		If not(FileOps.$doesfileexist(lPath))
+			OK message Folders {[pName] could not be created.//[lPath]}
+			Quit method
+		End If
+	End If
+End If
+If sys(6)='X'
+	Calculate lRc as $root.$runapplescript(con('tell application "Finder" to open POSIX file "',lPath,'"'),lRes,lErr)
+	If lRc=0
+		Calculate lRc as $root.$runapplescript('tell application "Finder" to activate',lRes,lErr)
+	End If
+	If lRc<>0
+		OK message Folders {The Finder did not open the folder (code [lRc]).//[lPath]}
+	End If
+Else
+	Launch program ,[lPath]
+End If

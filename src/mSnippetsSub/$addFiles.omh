@@ -1,0 +1,8 @@
+# One line per *.txt in pFolder; $userinfo holds L (load) or R (load and run), then the path.
+Do FileOps.$filelist(kFileOpsIncludeFiles,pFolder,kFileOpsInfoName+kFileOpsInfoFullName,'*.txt') Returns lFiles
+Do lFiles.$sort($ref.name,kFalse)
+For lFiles.$line from 1 to lFiles.$linecount step 1
+	Do $cinst.$objs.$add($cinst.$strip(lFiles.name),kTrue) Returns lRef
+	Do lRef.$userinfo.$assign(con(pick(pRun,'L','R'),lFiles.fullname))
+	Do lRef.$helptext.$assign($cinst.$headline(lFiles.fullname))
+End For

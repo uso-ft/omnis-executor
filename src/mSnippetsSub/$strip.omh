@@ -1,0 +1,12 @@
+# The menu text of a file or folder name: without .txt, without the leading number, spaces, + and !.
+Calculate lText as pName
+If low(mid(lText,len(lText)-3,4))='.txt'
+	Calculate lText as mid(lText,1,len(lText)-4)
+End If
+While (len(lText)>0)&(pos(mid(lText,1,1),'0123456789 +!')>0)
+	Calculate lText as mid(lText,2,len(lText))
+End While
+If len(lText)=0
+	Calculate lText as pName
+End If
+Quit method lText

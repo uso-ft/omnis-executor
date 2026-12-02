@@ -5,6 +5,8 @@
 # Finds changed classes the text scan cannot name. It reports, it does not protect.
 #
 # pLibName_opt empty = every open library, with a name = only that one (faster).
+# pDynamic_opt kFalse (default) = every class except those directly in a folder DynamicObjects (classes made at
+# run time, CONTRACT 2, since 1.1), kTrue = only those. The folder itself counts as an ordinary class.
 Do out.$define(libName,clsName,moddate)
 Do $root.$libs.$makelist($ref.$name) Returns libs
 For libs.$line from 1 to libs.$linecount step 1
@@ -19,10 +21,30 @@ For libs.$line from 1 to libs.$linecount step 1
 		Set reference libRef to $root.$libs.$findname(libs.C1)
 		If isclear(libRef)
 		Else
-			Do libRef.$classes.$makelist($ref.$name,$ref.$moddate) Returns cls
+			Calculate dynId as 0
+			Set reference dynRef to libRef.$classes.$findname('DynamicObjects')
+			If not(isclear(dynRef))
+				If dynRef.$classtype*1=kFolder*1
+					Calculate dynId as dynRef.$ident
+				End If
+			End If
+			Do libRef.$classes.$makelist($ref.$name,$ref.$moddate,$ref.$parentfolder) Returns cls
 			For cls.$line from 1 to cls.$linecount step 1
-				Do out.$add(libs.C1,cls.C1,cls.C2)
+				Calculate isDyn as (dynId>0)&(cls.C3=dynId)
+				If isDyn=pDynamic_opt
+					# Executor.$execute is the playground (cookbook D3): the console writes every script into it, and a run exporting this library read the class Executor as changed (thread 105).
+					# So the class Executor of this library is left out, its other methods with it.
+					If (low(libs.C1)=low($clib().$name))&(low(cls.C1)='executor')
+					Else
+						Do out.$add(libs.C1,cls.C1,cls.C2)
+					End If
+				End If
 			End For
+			# kTrue: one row per library with an empty class name, so that $manifestDiff knows the library on both sides;
+			# without it the first class in DynamicObjects would read as a whole new library.
+			If pDynamic_opt
+				Do out.$add(libs.C1,'','')
+			End If
 		End If
 	End If
 End For

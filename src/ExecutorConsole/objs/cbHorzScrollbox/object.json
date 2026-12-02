@@ -62,7 +62,7 @@
 			"calc": "If true there are no line breaks and you see every line on one line"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 122,
+		"top": 99,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

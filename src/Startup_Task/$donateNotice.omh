@@ -1,0 +1,7 @@
+# $donateNotice()
+# Every 1000th run through the vessel (ExecutorConsole.$finishRun): a note, then the donation page in the default browser (item 90, donatenotice v1).
+# The page opens through $openUrl (about_build v1).
+Calculate lCount as $cinst.$runCount()
+Calculate lUrl as $cinst.$donateLink()
+OK message Executor (Icon) {You have now made [lCount] runs with the Executor.//If it saves you time or work, please consider supporting its development - the donation page opens now.////Thank you!}
+Do $cinst.$openUrl(lUrl)

@@ -1,0 +1,4 @@
+# $buildNumber() -> Character
+# The build number of this library, read from its $userinfo (EXEC-BUILD=<n> <stamp>, see $bumpBuild). Writes nothing.
+# Shown in About as [$ctask.$buildNumber] - without parentheses: a shape field text draws a method call with () as written (lore 10.4, about_build v2).
+Quit method mid($clib().$userinfo,12,pos(' ',$clib().$userinfo)-12)

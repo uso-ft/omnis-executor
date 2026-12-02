@@ -1,0 +1,12 @@
+# $keepMinHeight(): on evResized the window keeps the room its elastic container needs (thread 097, minwin v1).
+# 10.22 limits single containers through $minheight, but lets the window shrink below what the open panes need; 4.2 has no $minheight at all.
+# The elastic container is the child with kEFposnClient (scrEditor); its $minHeight method says what it needs. The window grows back by the difference.
+Do $cinst.$objs.$sendall(iTools.$setRef(lClientRef,$sendallref),$sendallref.$edgefloat*1=kEFposnClient*1) Returns #1
+If isclear(lClientRef)
+	Quit method
+End If
+Calculate lDiff as lClientRef.$minHeight-lClientRef.$height
+If lDiff>0
+	Calculate $cinst.$height as $cinst.$height+lDiff
+End If
+Quit method

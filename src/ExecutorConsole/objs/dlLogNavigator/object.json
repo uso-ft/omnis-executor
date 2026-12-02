@@ -61,7 +61,7 @@
 		},
 		"tooltippos": "kTooltipPosMouse",
 		"top": 58,
-		"userinfo": "con(cLog.$line,' ',pick(cLog.$selected,style(kescbmp,0,1889)))",
+		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,
 		"width": 164

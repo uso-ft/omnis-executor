@@ -4,7 +4,7 @@ This is the contract between a script and the Executor. It is written for whoeve
 
 Everything marked **must** is enforced by the tool, or its result depends on it. Everything else is how to write scripts that work the first time.
 
-Contract for Executor 1.0.0 — 2026-10-18. Tested with Omnis Studio 10.22 on macOS 10.14.6 (Build 31896, 64 bit) and on Windows 10 Enterprise (Build 32066, 64 bit).
+Contract for Executor 1.1.0 — 2026-12-02. Tested with Omnis Studio 10.22 on macOS 10.14.6 (Build 31896, 64 bit) and on Windows 10 Enterprise (Build 32066, 64 bit); the 4.2 build in Studio 4.2, and converted in 4.3.2 (non-Unicode and Unicode), 5.1.1 and 8.1.7.2, on macOS.
 
 Every rule here holds since 1.0; the variable set of §1.2 is part of it. A later version marks what it adds or changes with the version it came in (*since 1.1*).
 
@@ -78,7 +78,7 @@ It collects every object of a window class (or of one container in it, or of an 
 | `isPreLeaf` | kTrue on a row whose children have no children of their own |
 | `objPath` | the dotted path inside the class, `box.page.field` |
 
-Pass only the first two arguments; the other two are the recursion's own. **Every other method of `Tool` is internal**: it may change or disappear in any version, and a script that calls one is written against this library, not against the contract.
+Pass only the first two arguments; the other two are the recursion's own. **Every other method of `Tool` is internal**: it may change or disappear in any version, and a script that calls one is written against this library, not against the contract. The blades know `$collectObjects` without an export of the Executor (`executor_api.txt`); an internal method passes them only against the Executor's own export.
 
 ### 1.3 More names: `vars`
 
@@ -130,9 +130,19 @@ A script **must** open with this block:
 | a newer **major** | a No/Yes with the bell, **No** as default; after Yes, that version runs without asking again |
 
 - The GENERATOR line carries date **and** time. When versions follow each other minutes apart, the time is what tells them apart.
-- **The GENERATOR name is the script's identity.** It names the file the script is delivered in (`demo_create_v2.txt`) and becomes the title of the log row, and with it the name of the run folder, when the console setting **Overwrite Target/Source/Title automatically** is on, or by **Set Target/Source/Title from text**. Otherwise the Title field keeps what stands in it. A changed script gets a new version and a new time: never deliver a corrected script under its old stamp. The author writes the stamp; a run never rewrites the header.
+- **The GENERATOR name is the script's identity.** It names the file the script is delivered in (`demo_create_v2.txt`) and becomes the title of the log row, and with it the name of the run folder, when the console setting **Overwrite Target/Source/Title automatically** is on, or by **Set Target/Source/Title from text**. Otherwise the Title field keeps what stands in it. A changed script gets a new version and a new time: never deliver a corrected script under its old stamp. The version is `v` and digits only (`v2`, never `v1a`): the console reads `v` and the digits, and the title and the run folder lose the rest. The author writes the stamp; a run never rewrites the header.
 - **A script kept in a repository drops the version from its file name** (`demo_create.txt`, not `demo_create_v2.txt`): the repository keeps the history, the GENERATOR line the version.
 - Keep the header short. Explanations go into a comment block below it.
+- **`STUDIO`, optional** (*since 1.1*): `# STUDIO: 8.1.7` names the LOWEST Omnis version the script runs in — Omnis is upward compatible, so a script for 8.1.7 runs in 10.22 too. `check_all` checks it against that version's help (`BLADES.md`); without the line the blades check against 10.22. Before Studio 10 the comment sign is `;`: `; STUDIO: 4.2`. The console reads it before the first line is assigned, on Execute and on Assign alike, and compares it with the running Omnis (`sys(1)`):
+
+| The script states | In the running Omnis |
+|---|---|
+| no STUDIO line | nothing |
+| a STUDIO that is no version (`abc`) | one line in the Trace Log; the run goes on |
+| the same or a lower version | nothing |
+| a higher version (`11.0` in 10.22, `8.1.7` in 6.1.2) | a No/Yes with the bell, **No** as default, every time: a script that needs what this Omnis lacks fails at that line, every run |
+
+- Write `STUDIO` whenever a script uses something a lower Studio lacks: a JSON export (`$exportjson`) needs 8.1.7.
 
 ### 1.6 The protocol — `result`
 
@@ -238,7 +248,7 @@ run 01:40 - errors 0
 run 01:40 — demo_create v2
 execScratch.execDemo: class there, methods added 3 of 3, read back 3 of 3
 
-[manifest]   1 Classe(s) changed
+[manifest]   1 Class(es) changed
              added  execScratch.execDemo
              [build  ] execScratch -> 83  2026-10-15_01-40-05
 [commit  ]   0 kept, 0 unchanged. 
@@ -262,7 +272,7 @@ run 01:40 - errors 0
 run 01:40 — demo_create v2
 execScratch.execDemo exists already - nothing done
 
-[manifest]   0 Classe(s) changed
+[manifest]   0 Class(es) changed
 [commit  ]   0 kept, 1 unchanged - previous vault copy back. execScratch.execDemo; 
 [build   ]   Executor at 66
 [vault   ]   execBackup_execScratch closed again: this run opened it
@@ -353,7 +363,7 @@ run 01:41 - errors 0
 run 01:41 — demo_stamp v2
 execScratch.execDemo: 3 method(s), without the stamp before 3, after 0
 
-[manifest]   1 Classe(s) changed
+[manifest]   1 Class(es) changed
              changed  execScratch.execDemo
              [build  ] execScratch -> 84  2026-10-15_01-41-14
 [commit  ]   1 kept, 0 unchanged. kept execScratch.execDemo; 
@@ -380,7 +390,7 @@ run 01:41 - errors 0
 run 01:41 — demo_stamp v2
 execScratch.execDemo: 3 method(s), without the stamp before 0, after 0
 
-[manifest]   0 Classe(s) changed
+[manifest]   0 Class(es) changed
 [commit  ]   0 kept, 1 unchanged - previous vault copy back. execScratch.execDemo; 
 [build   ]   Executor at 66
 [vault   ]   execBackup_execScratch closed again: this run opened it
@@ -424,6 +434,7 @@ The header matters because the Executor checks it. On Execute, the console:
 What follows for the script:
 
 - **Declare every class you change.** An undeclared change reads `extra` or `conflict`. A declared class that did not change reads `unproven`: the line was refused, the change had no effect, or the class was not saved.
+- **Classes made at run time go into a folder `DynamicObjects`** (*since 1.1*). A class that lies DIRECTLY in a class folder named `DynamicObjects` of an open library is left out of the manifest and the verdict, and gets no build number; the protocol still names each change as a `[dynamic ]` line under the manifest. It is meant for classes a library makes for itself while it runs (one menu subclass per submenu, say): make the class, then `classRef.$parentfolder.$assign(folderRef.$ident)` at once. Never put a class there that a script means to change: it is not judged. The folder itself is an ordinary class: declare it in `CREATES` in the run that makes it; it stays. A class in a subfolder of it is judged as usual.
 - **Close what you modify.** Put `Close design Lib.Class` near the top for every class in `MODIFIES`. The console closes editors of classes named in the code, but not of classes named only in the header. An open editor makes a rebuild very slow and can write an old state back.
 - **Save what you change.** End with `Save class Lib.Class` for every class changed through notation. Notation changes live in memory until saved; the snapshot compares dates on disk, so an unsaved change is invisible, and a hard kill loses it.
 - **Name the library in the text.** The console reads the script as text before it runs, and finds a class only where it stands literally: `Lib.$classes.Class…` in a code line, `Close design Lib.Class`, `Lib.Class` in the header. A class reached only through a variable (`ref2.$classes.$findname('Tool')`) cannot be seen before the run; a bare class name that exists in two open libraries is reported as ambiguous and is not backed up. A class that is changed but neither named in the code nor in the Target field is invisible to the manifest.
@@ -595,6 +606,17 @@ A **Copy line** carries a payload and no target. The double-click copies the tex
 ```
 # Copy ## the new description #> Reads the vault index and returns one row per class.
 ```
+
+**Explaining text** (*since 1.1*). A text after `#?` is shown in the Jump view and **never copied**; the clipboard stays as it was. On a jump line the jump goes ahead. A line `# Info` carries a heading and a text after `#?`, no target: its row reads **Info**, and a double-click does nothing.
+
+```
+# Do MyLib.$classes.C.$methods.//$m//.$modify(12) ## 2/2 look #? the loop now stops at the first empty row
+# Info ## why this order #? the second change counts on the first, so work the rows from the top
+```
+
+- Use `#>` when the reader pastes, `#?` when the reader only reads. A payload that only explains overwrites what the reader copied before.
+- A text after `#?` must not contain `#>`: the double-click copies from the first `#>` wherever it stands. An `# Info` line carries no `#>` at all. `#?` inside a payload is text and is copied with it.
+- An older console (1.0) shows a `#?` text and copies nothing; it skips an `# Info` line.
 
 ---
 

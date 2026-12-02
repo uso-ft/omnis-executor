@@ -1,0 +1,16 @@
+# $maxMethodLines() -> Integer: the most lines ONE method takes in the running Omnis; the characters do not count (lore 6.3).
+# Measured with $methodtext.$assign: 4.2 240 (thread 073), 4.3.2.1 1024, 5.1.1.3 1024, 6.1 32767, 8.1 32767 (methodlines_probe v1,
+# owner, Windows, 2026-11-07), 10.22 32767 (thread 073). The 4.2 build runs converted up in all of them. Studio 11.0: 32767 (owner, macOS, 2026-11-10).
+# sys(1) is the version as text with two to four parts ('4.2', '5.1.1.3', '10.22'); no number conversion is needed:
+# a first point at place 3 or later is a two-digit major version; a version without a point gets one appended.
+Calculate ver as con(sys(1),'.')
+If pos('.',ver)>=3
+	Quit method 32767
+End If
+If mid(ver,1,1)>='6'
+	Quit method 32767
+End If
+If (mid(ver,1,1)='5')|(mid(ver,1,3)>='4.3')
+	Quit method 1024
+End If
+Quit method 240

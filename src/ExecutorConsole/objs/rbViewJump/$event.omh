@@ -1,6 +1,11 @@
 On evClick,evMouseDown,evMouseUp ## Workaround: the evClick- event is swallowed if a method editor is front, so use mouse events (Studio 10.22)
 	# Process event and continue ## Problems with correct view, calculate cView by hand.
 	If cView<>2
+		# keep selection and scroll of the script for the way back - 4.2 loses them while the field is hidden (thread 097)
+		Calculate iViewFirstSel as $cinst.$objs.efScript.$firstsel
+		Calculate iViewLastSel as $cinst.$objs.efScript.$lastsel
+		Calculate iViewScroll as $cinst.$objs.efScript.$vscroll
+		Calculate iViewLen as len(cScript)
 		Calculate cView as 2
 		Calculate cFixJumpLine as kFalse ## Jump starts with each line fitting its text
 		Do $cinst.$applyView()

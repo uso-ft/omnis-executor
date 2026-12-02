@@ -1,11 +1,26 @@
 On evClick,evMouseDown,evMouseUp ## Workaround: the evClick- event is swallowed if a method editor is front, so use mouse events (Studio 10.22)
 	# Process event and continue ## Problems with correct view, calculate cView by hand.
 	If cView<>0
+		Set reference scriptRef to $cinst.$objs.efScript
+		If cView=2&len(cScript)=iViewLen
+			# from Jump: selection and scroll as rbViewJump kept them - 4.2 loses them while the field is hidden (thread 097)
+			Calculate vScroll as iViewScroll
+			Calculate firstSel as iViewFirstSel
+			Calculate lastSel as iViewLastSel
+		Else
+			Calculate vScroll as scriptRef.$vscroll ## before the switch: the scroll as it was
+			Calculate firstSel as -1
+		End If
 		Calculate cView as 0
 		Do $cinst.$applyView()
 		Do $cinst.$redraw()
-		
-		# show cursor in script and select all
-		Queue set current field efScript
-		Queue keyboard event com-A
+		# the cursor into the script, its selection and scroll kept: the field keeps the selection while hidden (Jump) or without focus, and draws it only with focus
+		If firstSel<0
+			Calculate firstSel as scriptRef.$firstsel
+			Calculate lastSel as scriptRef.$lastsel
+		End If
+		Calculate $ctarget as scriptRef
+		Calculate scriptRef.$firstsel as firstSel
+		Calculate scriptRef.$lastsel as lastSel
+		Calculate scriptRef.$vscroll as vScroll ## last: setting the selection scrolls
 	End If

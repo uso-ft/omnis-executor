@@ -1,0 +1,559 @@
+;  Comment
+AND selected and saved
+Accept advise requests
+Accept commands
+Accept field requests
+Accept field values
+Add line to list
+Advise on OK
+Advise on find/next/previous
+Advise on redraw
+Autocommit
+Begin SQL script
+Begin critical block
+Begin print job
+Begin reversible block
+Begin statement
+Begin text block
+Break to end of loop
+Break to end of switch
+Breakpoint
+Bring window instance to front
+Build export format list
+Build externals list
+Build field names list
+Build file list
+Build indexes
+Build installed menu list
+Build list columns list
+Build list from file
+Build list from select table
+Build list of event recipients
+Build menu list
+Build open window list
+Build report list
+Build search list
+Build window list
+CGIDecode
+CGIEncode
+Calculate
+Call DLL
+Call external routine
+Cancel advises
+Cancel async method
+Cancel event recipient
+Cancel prepare for update
+Case
+Change user password
+Change working directory
+Check data
+Check menu line
+Clear DDE channel item names
+Clear all files
+Clear check data log
+Clear class variables
+Clear data
+Clear find table
+Clear line in list
+Clear list
+Clear main & connected
+Clear main file
+Clear method stack
+Clear range of fields
+Clear search class
+Clear selected files
+Clear sort fields
+Clear timer method
+Clear trace log
+Close DDE channel
+Close all designs
+Close all windows
+Close check data log
+Close client import file
+Close cursor
+Close data file
+Close design
+Close file
+Close import file
+Close library
+Close lookup file
+Close other windows
+Close port
+Close print or export file
+Close task instance
+Close top window
+Close window instance
+Close working message
+Commit current session
+Context help
+Copy file
+Copy list definition
+Copy to clipboard
+Create data file
+Create directory
+Create file
+Create library
+Cut to clipboard
+Db2 Audio Disable
+Db2 Audio Enable
+Db2 Audio Is Enabled
+Db2 Get Logon Info
+Db2 Image Disable
+Db2 Image Enable
+Db2 Image Is Enabled
+Db2 Init Upload
+Db2 Register Error Vars
+Db2 Register Logon Info
+Db2 Unregister Logon Info
+Db2 Upload Data
+Db2 Video Disable
+Db2 Video Enable
+Db2 Video Is Enabled
+Declare cursor
+Default
+Define list
+Define list from SQL class
+Delete
+Delete class
+Delete client import file
+Delete data
+Delete file
+Delete line in list
+Delete selected lines
+Delete with confirmation
+Describe cursors
+Describe database
+Describe results
+Describe server table
+Describe sessions
+Deselect list line(s)
+Disable all menus and toolbars
+Disable cancel test at loops
+Disable enter & escape keys
+Disable fields
+Disable menu line
+Disable receiving of Apple events
+Disable relational finds
+Do
+Do async method
+Do code method
+Do default
+Do inherited
+Do method
+Do not flush data
+Do not wait for semaphores
+Do redirect
+Does file exist
+Drop indexes
+Duplicate class
+Else
+Else If calculation
+Else If flag false
+Else If flag true
+Enable all menus and toolbars
+Enable cancel test at loops
+Enable enter & escape keys
+Enable fields
+Enable menu line
+Enable receiving of Apple events
+Enable relational finds
+Enclose exported text in quotes
+End For
+End If
+End SQL script
+End Switch
+End While
+End critical block
+End export
+End import
+End print
+End print job
+End reversible block
+End statement
+End text block
+Enter data
+Error Codes returned under Windows and Unix
+Execute SQL script
+Export data
+Export fields
+FTPChmod
+FTPConnect
+FTPCwd
+FTPDelete
+FTPDisconnect
+FTPGet
+FTPGetBinary
+FTPGetLastStatus
+FTPList
+FTPMkdir
+FTPPut
+FTPPutBinary
+FTPPwd
+FTPReceiveCommandReplyLine
+FTPRename
+FTPSendCommand
+FTPSetConfig
+FTPSite
+FTPType
+Fetch current row
+Fetch first row
+Fetch last row
+Fetch next row
+Fetch previous row
+Find
+Find first
+Find last
+Floating default data file
+Flush data
+Flush data now
+For each line in list
+For field value
+Get SQL script
+Get file info
+Get file name
+Get file read-only attribute
+Get files
+Get folders
+Get statement
+Get text block
+Get working directory
+Go to next selected line
+HTTPClose
+HTTPGet
+HTTPHeader
+HTTPOpen
+HTTPPage
+HTTPParse
+HTTPPost
+HTTPRead
+HTTPSend
+HTTPServer
+HTTPSetProxyServer
+HTTPSplitHTML
+HTTPSplitURL
+Hide docking area
+Hide fields
+If calculation
+If canceled
+If flag false
+If flag true
+Import data
+Import field from file
+Import field from port
+Import fields
+Insert line in list
+Install menu
+Install toolbar
+Invert selection for line(s)
+Jump to start of loop
+Launch program
+Load connected records
+Load error handler
+Load event handler
+Load external routine
+Load from list
+Load page setup
+Logoff from host
+Logon to host
+MailSplit
+Make schema from server table
+Maximize window instance
+Merge list
+Message timeout
+Minimize window instance
+Modify class
+Modify methods
+Move file
+New class
+Next
+No/Yes message
+OK message
+OR selected and saved
+On
+On default
+Open DDE channel
+Open check data log
+Open client import file
+Open cursor
+Open data file
+Open desk accessory
+Open file
+Open library
+Open lookup file
+Open resource fork
+Open runtime data file browser
+Open task instance
+Open trace log
+Open window instance
+Optimize method
+POP3Connect
+POP3DeleteMessage
+POP3Disconnect
+POP3ListMessages
+POP3MessageCount
+POP3Recv
+POP3RecvHeaders
+POP3RecvMessage
+POP3Stat
+POP3UndoDeletes
+Paste from clipboard
+Perform SQL
+Platform Independent FTP Command Error Codes
+Platform Independent General Error Codes
+Platform Independent HTTP Command Error Codes
+Popup menu
+Popup menu from list
+Prepare current cursor
+Prepare for edit
+Prepare for export to file
+Prepare for export to port
+Prepare for import from client
+Prepare for import from file
+Prepare for import from port
+Prepare for insert
+Prepare for insert with current values
+Prepare for print
+Previous
+Print check data log
+Print class
+Print record
+Print report
+Print report from disk
+Print report from memory
+Print top window
+Print trace log
+Process event and continue
+Prompt for data file
+Prompt for destination
+Prompt for event recipient
+Prompt for import file
+Prompt for input
+Prompt for library
+Prompt for page setup
+Prompt for port name
+Prompt for print or export file
+Prompted find
+Put file name
+Queue OK
+Queue bring to top
+Queue cancel
+Queue click
+Queue close
+Queue double-click
+Queue keyboard event
+Queue quit
+Queue scroll
+Queue set current field
+Queue tab
+Quick check
+Quit Omnis
+Quit all if canceled
+Quit all methods
+Quit cursor(s)
+Quit event handler
+Quit method
+Read entire file
+Read file as binary
+Read file as character
+ReadBinFile
+Redefine list
+Redraw
+Redraw lists
+Redraw menus
+Redraw toolbar
+Redraw working message
+Register DLL
+Reinitialize search class
+Remove all menus
+Remove final menu
+Remove menu
+Remove toolbar
+Rename class
+Rename data
+Reorganize data
+Repeat
+Replace line in list
+Replace standard Edit menu
+Replace standard File menu
+Request advises
+Request field
+Reset cursor(s)
+Restore selection for line(s)
+Retrieve rows to file
+Revert class
+Rollback current session
+SEA continue execution
+SEA repeat command
+SEA report fatal error
+SMTPSend
+SQL:
+Save class
+Save selection for line(s)
+Search list
+Select list line(s)
+Select printer
+Send Core event
+Send Core event with return value
+Send Database event
+Send Finder event
+Send advises now
+Send command
+Send field
+Send to DDE channel
+Send to a window field
+Send to clipboard
+Send to file
+Send to page preview
+Send to port
+Send to printer
+Send to publisher
+Send to screen
+Send to trace log
+Server specific keyword
+Set 'About...' method
+Set DDE channel item name
+Set DDE channel number
+Set Omnis window title
+Set SQL blob preferences
+Set SQL script
+Set SQL separators
+Set advise options
+Set batch size
+Set bottom margin
+Set break calculation
+Set character mapping
+Set class description
+Set client import file name
+Set closed files
+Set creator type
+Set current cursor
+Set current data file
+Set current list
+Set current session
+Set database version
+Set default data file
+Set event recipient
+Set export format
+Set file read-only attribute
+Set final line number
+Set hostname
+Set import file name
+Set label width
+Set labels across page
+Set left margin
+Set lines per page
+Set main file
+Set memory-only files
+Set page width
+Set password
+Set port name
+Set port parameters
+Set print or export file name
+Set read-only files
+Set read/write files
+Set record spacing
+Set reference
+Set repeat factor
+Set report main file
+Set report main list
+Set report name
+Set right margin
+Set search as calculation
+Set search name
+Set server mode
+Set sort field
+Set timer method
+Set top margin
+Set top window title
+Set transaction mode
+Set username
+Show 'About...' window
+Show Omnis maximized
+Show Omnis minimized
+Show Omnis normal
+Show docking area
+Show fields
+Signal error
+Single file find
+Socket Error Codes
+Sort list
+Sound bell
+Split path name
+Sta:
+Standard menu command
+Start program maximized
+Start program minimized
+Start program normal
+Start server
+Start session
+Stop server
+Swap lists
+Swap selected and saved
+Switch
+TCPAccept
+TCPAddr2Name
+TCPBind
+TCPBlock
+TCPClose
+TCPConnect
+TCPGetMyAddr
+TCPGetMyPort
+TCPGetRemoteAddr
+TCPListen
+TCPName2Addr
+TCPPing
+TCPReceive
+TCPSend
+TCPSocket
+Test check data log
+Test clipboard
+Test data with search class
+Test for a current record
+Test for a unique index value
+Test for field enabled
+Test for field visible
+Test for menu installed
+Test for menu line checked
+Test for menu line enabled
+Test for only one user
+Test for program open
+Test for valid calculation
+Test for window open
+Test if file exists
+Test if list line selected
+Test if running in background
+Text:
+Trace off
+Trace on
+Translate input/output
+Transmit text to port
+Transmit text to print file
+Truncate file
+UUDecode
+UUEncode
+Uncheck menu line
+Unload error handler
+Unload event handler
+Unload external routine
+Until break
+Until calculation
+Until flag false
+Until flag true
+Update data dictionary
+Update files
+Update files if flag set
+Use event recipient
+Variable menu command
+Wait for semaphores
+WebDevSetConfig
+While calculation
+While flag false
+While flag true
+Working message
+Write entire file
+Write file as binary
+Write file as character
+WriteBinFile
+XOR selected and saved
+Yes/No message
+Yield to other threads

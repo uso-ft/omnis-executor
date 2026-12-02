@@ -1,0 +1,16 @@
+{
+ "facts": {
+  "comment": {
+   "from": "4.2",
+   "source": "measured, 4.2 (lore 11.8)",
+   "value": ";"
+  },
+  "method_lines": {
+   "from": "4.2",
+   "source": "measured, 4.2 (lore 6.3)",
+   "value": 240
+  }
+ },
+ "help_version": "4.2",
+ "studio": "4.2"
+}

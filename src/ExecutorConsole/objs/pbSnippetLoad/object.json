@@ -39,7 +39,7 @@
 		"iconid": 0,
 		"inactnorec": false,
 		"keyevents": false,
-		"left": 837,
+		"left": 949,
 		"mouseevents": false,
 		"nodropcursor": 0,
 		"nogray": false,
@@ -52,7 +52,7 @@
 		"subwindowstyle": false,
 		"text": {
 			"type": 0,
-			"calc": "Load Snippet..."
+			"calc": "Load..."
 		},
 		"textcolor": "RGB(0,0,34)",
 		"tooltip": {
@@ -60,9 +60,9 @@
 			"calc": "Loads a snippet file into the script text"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 160,
+		"top": 115,
 		"userinfo": "",
 		"visible": true,
-		"width": 162
+		"width": 50
 	}
 }

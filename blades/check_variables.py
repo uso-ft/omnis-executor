@@ -68,6 +68,17 @@ type rules are skipped, and the blade says so.
 import sys, re, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# A Studio profile (check_all --studio, BLADES_SETUP 5z6) keeps its own data
+# files; check_all names its folder in OMNIS_BLADES_PROFILE. Looked up first.
+DATA = [d for d in (os.environ.get('OMNIS_BLADES_PROFILE'), HERE) if d]
+
+
+def data_file(name):
+    for d in DATA:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return os.path.join(DATA[0], name)
 # One file, not two: name TAB type. The names are the column in front of the
 # tab, the types the column behind it. Two files that must agree is one more
 # than necessary.
@@ -134,7 +145,7 @@ RE_LEADPARENS = re.compile(r'^\s*\([^)]*\)\s*')
 
 def load_commands():
     """Command entries + head words, longest first, for prefix stripping."""
-    for cand in (os.path.join(HERE, 'omnis_command_table.txt'),
+    for cand in (data_file('omnis_command_table.txt'),
                  'omnis_command_table.txt'):
         if os.path.isfile(cand):
             entries, heads = set(), set()
@@ -153,7 +164,7 @@ CMDS = load_commands()
 
 def load_families():
     """The lower-case prefixes the constants table uses: kcurs, kerr, kmac ..."""
-    for cand in (os.path.join(HERE, 'omnis_constants_table.txt'),
+    for cand in (data_file('omnis_constants_table.txt'),
                  'omnis_constants_table.txt'):
         if os.path.isfile(cand):
             out = set()

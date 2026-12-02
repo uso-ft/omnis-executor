@@ -15,7 +15,7 @@ On evClick
 	End If
 	
 	# Process event and continue
-	Do $cinst.$loadExecutionLogRow(pLineNumber,#SHIFT|#COMMAND|#CTRL)
+	Do $cinst.$loadExecutionLogRow()
 	Quit method
 	
 	

@@ -1,0 +1,12 @@
+# probe_neg_emittedlines -- check_emitted form 5, single lines through $methodlines.$add. Must FAIL.
+# Four lines are written one call at a time, two straight into $methodlines, two through a group
+# reference; the last uses a name $pathToRefQuiet does not have. A call written as TEXT inside
+# a literal and a call with a variable are not read.
+Set reference methodRef to Executor.$classes.Tool.$methods.//$pathToRefQuiet//
+Set reference ref to methodRef.$methodlines.$add('If flag')
+Set reference ref to methodRef.$methodlines.$add('Calculate n as val(seg)')
+Set reference group to methodRef.$methodlines
+Do group.$add('Set reference ref = $clib')
+Do group.$add('Calculate lNoSuchLocal as 1')
+Do group.$add(text)
+Calculate text2 as 'Do pTo.$methodlines.$add(''Calculate n as val(seg)'')'

@@ -1,9 +1,9 @@
 {
 	"classtype": "kMenu",
 	"omnisversion": "10.2",
-	"internalversion": 16,
+	"internalversion": 24,
 	"designtaskname": "Startup_Task",
-	"nextident": 1017,
+	"nextident": 1018,
 	"cvardefs": [
 
 	],
@@ -25,7 +25,7 @@
 		"helptext": "",
 		"inheritedorder": 0,
 		"issupercomponent": false,
-		"moddate": "2026-09-28 16:33:07",
+		"moddate": "2026-11-22 12:21:48",
 		"showascheckedout": false,
 		"title": {
 			"type": 0,
@@ -33,7 +33,7 @@
 		},
 		"userinfo": "",
 		"users": "12345678",
-		"vcsrevision": 2,
-		"version": "1.0.0"
+		"vcsrevision": 0,
+		"version": "1.1.0"
 	}
 }

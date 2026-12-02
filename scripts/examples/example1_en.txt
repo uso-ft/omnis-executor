@@ -1,4 +1,4 @@
-# GENERATOR: example1_jsonexport v13 — 2026-10-18 17:40 — example 1: builds the window execScratch.wJsonExport, a tool for the JSON export of libraries, with the method editor open
+# GENERATOR: example1_jsonexport v14 — 2026-11-06 10:30 — example 1: builds the window execScratch.wJsonExport, a tool for the JSON export of libraries, with the method editor open
 # CREATES:  execScratch.wJsonExport
 # MODIFIES: nothing
 # REMOVES:  nothing
@@ -20,7 +20,7 @@
 # The jump links at the end lead to the window and its code once it is built: switch to the Jump or
 # Split view and double-click a row - it opens the design, or the method at the line named there.
 
-Calculate result as con('run ',#T,' — example1_jsonexport v13',kCr)
+Calculate result as con('run ',#T,' — example1_jsonexport v14',kCr)
 
 # --- the scratch library: the console opens it, or creates it, when it opens
 Set reference ref4 to $root.$libs.$findname('execScratch')
@@ -181,7 +181,7 @@ Do list.$define()
 Do list.$cols.$add('src',kCharacter,kSimplechar,100000000)
 Do list.$add('# >> $construct')
 Do list.$add('# Example 1 of the Executor: lists the Omnis libraries of a folder and makes their JSON export.')
-Do list.$add('# Built by the Executor script example1_jsonexport v13. The export goes to execExports/<library>/ beside the Executor.')
+Do list.$add('# Built by the Executor script example1_jsonexport v14. The export goes to execExports/<library>/ beside the Executor.')
 Do list.$add('# iState is kept free for example 2: it holds what that example changes in this window.')
 Do list.$add('# $clib is execScratch, which lies beside the Executor: the export folder is computed from its path.')
 Do list.$add('Calculate iExport as con(mid($clib.$pathname,1,rpos(sys(9),$clib.$pathname)),''execExports'',sys(9))')
@@ -323,8 +323,8 @@ Do list.$add('Do $cinst.$objs.pbRun.$enabled.$assign(kTrue)')
 Do list.$add('Do $cinst.$objs.pbFolder.$enabled.$assign(kTrue)')
 Do list.$add('# >> $showOutput')
 Do list.$add('# Opens the export folder: on macOS in the Finder, on Windows in the Explorer (the protocol names it as well).')
-Do list.$add('# Windows: Launch program with a document alone, after the comma, opens it in its associated program (help);')
-Do list.$add('# that a FOLDER opens in the Explorer this way is not measured.')
+Do list.$add('# Windows: Launch program with the folder alone, after the comma, opens it in the Explorer (measured, 10.22);')
+Do list.$add('# the flag stays 0 even then, so it is not read.')
 Do list.$add('Do FileOps.$createdir(iExport,kTrue)')
 Do list.$add('If sys(6)=''X''')
 Do list.$add('Calculate lRc as $root.$runapplescript(con(''tell application "Finder" to open POSIX file "'',iExport,''"''),lAsRes,lAsErr)')

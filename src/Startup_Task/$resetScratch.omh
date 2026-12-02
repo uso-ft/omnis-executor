@@ -3,6 +3,10 @@
 #   pDeleteFile_opt kFalse (default) - remove the classes, library open; system classes and folders stay
 #   pDeleteFile_opt kTrue            - close it and DELETE THE FILE
 # $deletefile has no recycle bin and returns an ERROR CODE, not a flag.
+# one Executor folder per Omnis session: never empty or delete the execScratch or a vault of another Executor folder (thread 100)
+If $cinst.$checkExecFolder()<0
+	Quit method 'resetScratch: REFUSED, execScratch or a vault of another Executor folder stays open. '
+End If
 Calculate scratchName as 'execScratch'
 Calculate scratchPath as $cinst.$ensureScratch(kTrue)
 If pDeleteFile_opt

@@ -33,6 +33,16 @@ Rules enforced (the jump-line form of CONTRACT.md §4):
     list, the target field and the log show, and one form is readable at a
     glance. A computed library ($root.$libs.[name]) is refused as well: a jump
     target is a fixed address.
+10. EXPLAINING TEXT (#?) and INFO lines: in the comment part (after the first
+    ' ##') a text after '#?' must not hold '#>'. $jump copies from the first
+    '#>' wherever it stands, so the explanation would land in the clipboard.
+    A line '# Info ## heading #? text' has no target and must not carry '#>'
+    at all -- that is a Copy line. '#?' inside a payload (after '#>') is text
+    and passes. Info lines are otherwise skipped, as Copy lines are.
+11. A PAYLOAD (the text after the first '#>') holds no ' ##' and no second
+    '#>' (CONTRACT §4). Checked on every line after the marker, Copy lines
+    included. An Omnis comment ' ## ...' in a pasted line passed the blades
+    before this rule.
 """
 import sys, os, re, json
 
@@ -344,6 +354,36 @@ def check(line, idx, root, created=frozenset(), newclasses=frozenset()):
     probs.append("unrecognized jump form — check against the build instructions")
     return probs
 
+def rule10(body):
+    """rule 10: an explaining text (#?) never reaches the clipboard."""
+    comment = body.split(' ##', 1)[1] if ' ##' in body else ''
+    if body.startswith('Info ') or body == 'Info':
+        if '#>' in comment or '#>' in body:
+            return ("an Info line carries '#>': $jump copies it -- that is a Copy "
+                    "line. Info explains after '#?' only (rule 10)")
+        return None
+    q = comment.find('#?')
+    if q >= 0 and '#>' in comment[q:] and comment.find('#>') > q:
+        return ("'#>' after '#?': $jump copies from the first '#>' wherever it "
+                "stands, so the explanation lands in the clipboard. Write a "
+                "line with '#>' OR '#?' (rule 10)")
+    return None
+
+
+def rule11(body):
+    """rule 11: a payload holds no ' ##' and no second '#>'."""
+    comment = body.split(' ##', 1)[1] if ' ##' in body else ''
+    if '#>' not in comment:
+        return None
+    payload = comment.split('#>', 1)[1]
+    if ' ##' in payload:
+        return ("the payload holds ' ##' -- an Omnis comment inside a pasted line; "
+                "leave it out, say it in the heading or the header (rule 11)")
+    if '#>' in payload:
+        return "the payload holds a second '#>' (rule 11)"
+    return None
+
+
 def main():
     args = [a for a in sys.argv[1:]]
     # No hard-coded fallback root: a stale absolute path looks like a real
@@ -427,6 +467,13 @@ def main():
         if not s.startswith('#') or s.startswith('## ====='):
             continue
         body = s.lstrip('#').strip()
+        # --- rule 10: #? and Info lines -----------------------------------
+        p10 = rule10(body) or rule11(body)
+        if p10:
+            total += 1
+            print(f"FAIL {s[:90]}")
+            print(f"     -> {p10}")
+            continue
         # A line is a jump line when its body starts with 'Do ', or when it
         # carries $modify / iTools (an old form missing its 'Do ' must still
         # be caught). A description line that merely MENTIONS $root. or

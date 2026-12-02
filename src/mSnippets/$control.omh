@@ -1,0 +1,14 @@
+# The lines of this instance have no methods: a click arrives here; pLineNumber is the number of the line,
+# equal to its $order, separators counted (owner, 2026-11-05).
+Do $cinst.$objs.$makelist($ref,$ref.$order) Returns lList
+Calculate lInfo as ''
+Calculate lText as ''
+For lList.$line from 1 to lList.$linecount step 1
+	If lList.c2=pLineNumber
+		Set reference lRef to lList.c1
+		Calculate lInfo as lRef.$userinfo
+		Calculate lText as lRef.$text
+	End If
+End For
+On evClick
+	Do $cinst.$fire(lInfo)

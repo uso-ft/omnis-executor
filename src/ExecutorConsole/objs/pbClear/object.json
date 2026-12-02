@@ -39,7 +39,7 @@
 		"iconid": 0,
 		"inactnorec": false,
 		"keyevents": false,
-		"left": 837,
+		"left": 921,
 		"mouseevents": false,
 		"nodropcursor": 0,
 		"nogray": false,
@@ -60,9 +60,9 @@
 			"calc": "Clears the script text. The log row stays"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 24,
+		"top": 2,
 		"userinfo": "",
 		"visible": true,
-		"width": 162
+		"width": 78
 	}
 }

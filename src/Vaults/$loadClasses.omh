@@ -16,6 +16,7 @@ Do iClasses.$cols.$add('folder',kCharacter,kSimplechar,100000000)
 Do iClasses.$cols.$add('desc',kCharacter,kSimplechar,100000000)
 Do iClasses.$cols.$add('version',kCharacter,kSimplechar,255)
 Do iClasses.$cols.$add('source',kCharacter,kSimplechar,20)
+Do iClasses.$cols.$add('cname',kCharacter,kSimplechar,255) ## the class name, for the filters (vaultfilter v1)
 
 For iBackupLibraries.$line from 1 to iBackupLibraries.$linecount step 1
 	If iBackupLibraries.$selected()
@@ -23,11 +24,16 @@ For iBackupLibraries.$line from 1 to iBackupLibraries.$linecount step 1
 	End If
 End For
 
-# the five filters, unchanged: c1 is still the reference they read
+# the filters (vaultfilter v1, thread 110): in $search an equality on $ref.c1().$name selects nothing,
+# so a name is compared through cname; pos() on c1() and the type test work (probe_vaultfilter v2, lore 9)
+For iClasses.$line from 1 to iClasses.$linecount step 1
+	Calculate iClasses.cname as iClasses.ref().$name
+End For
 Do iClasses.$search(kFalse)
 Do iClasses.$search($ref.c1.$classtype=kSystemtable,kTrue,kFalse,kTrue,kFalse)
-Do iClasses.$search('execVaultHold'=$ref.c1().$name,kTrue,kFalse,kTrue,kFalse)
-Do iClasses.$search('execVaultIndex'=$ref.c1().$name,kTrue,kFalse,kTrue,kFalse)
+Do iClasses.$search($ref.cname='System Classes',kTrue,kFalse,kTrue,kFalse) ## by name: a backed-up folder stays listed (vaultfilter v2)
+Do iClasses.$search($ref.cname='execVaultHold',kTrue,kFalse,kTrue,kFalse)
+Do iClasses.$search($ref.cname='execVaultIndex',kTrue,kFalse,kTrue,kFalse)
 Do iClasses.$search(pos('_prev',$ref.c1().$name),kTrue,kFalse,kTrue,kFalse)
 Do iClasses.$search(pos('_aside',$ref.c1().$name),kTrue,kFalse,kTrue,kFalse)
 Do iClasses.$search(pos('_before',$ref.c1().$name),kTrue,kFalse,kTrue,kFalse)
@@ -35,21 +41,22 @@ Do iClasses.$search(pos('_before',$ref.c1().$name),kTrue,kFalse,kTrue,kFalse)
 If cFilterSystemClasses
 	Do iClasses.$remove(kListDeleteSelected)
 End If
+Do iClasses.$search(kFalse) ## nothing stays selected: with the filter off the searched rows were (vaultfilter v3)
 
 # the index, once per row. vault comes from the class itself and is always
 # right; everything else comes from the entry and is empty when there is none.
 For iClasses.$line from 1 to iClasses.$linecount step 1
 	Calculate iClasses.vault as iClasses.ref().$lib().$name
-	Calculate iClasses.entry as $itasks.Executor.$indexGet(iClasses.ref().$lib(),iClasses.ref().$name)
-	Calculate iClasses.run as $itasks.Executor.$indexField(iClasses.entry,'run')
-	Calculate iClasses.when as $itasks.Executor.$indexField(iClasses.entry,'when')
-	Calculate iClasses.methods as $itasks.Executor.$indexField(iClasses.entry,'methods')
-	Calculate iClasses.bytes as $itasks.Executor.$indexField(iClasses.entry,'bytes')
-	Calculate iClasses.seal as $itasks.Executor.$indexField(iClasses.entry,'seal')
-	Calculate iClasses.origin as $itasks.Executor.$indexField(iClasses.entry,'origin')
-	Calculate iClasses.folder as $itasks.Executor.$indexField(iClasses.entry,'folder')
-	Calculate iClasses.desc as $itasks.Executor.$indexField(iClasses.entry,'desc')
-	Calculate iClasses.version as $itasks.Executor.$indexField(iClasses.entry,'version')
+	Calculate iClasses.entry as $itasks.[$clib().$name].$indexGet(iClasses.ref().$lib(),iClasses.ref().$name)
+	Calculate iClasses.run as $itasks.[$clib().$name].$indexField(iClasses.entry,'run')
+	Calculate iClasses.when as $itasks.[$clib().$name].$indexField(iClasses.entry,'when')
+	Calculate iClasses.methods as $itasks.[$clib().$name].$indexField(iClasses.entry,'methods')
+	Calculate iClasses.bytes as $itasks.[$clib().$name].$indexField(iClasses.entry,'bytes')
+	Calculate iClasses.seal as $itasks.[$clib().$name].$indexField(iClasses.entry,'seal')
+	Calculate iClasses.origin as $itasks.[$clib().$name].$indexField(iClasses.entry,'origin')
+	Calculate iClasses.folder as $itasks.[$clib().$name].$indexField(iClasses.entry,'folder')
+	Calculate iClasses.desc as $itasks.[$clib().$name].$indexField(iClasses.entry,'desc')
+	Calculate iClasses.version as $itasks.[$clib().$name].$indexField(iClasses.entry,'version')
 	# is the original still there? The library name is the vault name from the
 	# twelfth character on. Asked twice rather than held: this method has no
 	# locals, and pick() would evaluate the branch it does not need and ask

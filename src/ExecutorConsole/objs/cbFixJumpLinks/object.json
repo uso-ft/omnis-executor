@@ -62,7 +62,7 @@
 			"calc": "Keep the current jump list height fixed while the text changes"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 90,
+		"top": 67,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

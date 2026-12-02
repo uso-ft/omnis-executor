@@ -1,0 +1,5 @@
+Executor_2026-11-10_11-03-50, cut 2026-11-10 by build_selftest_export.py
+16 files, 184086 bytes. What the 13 probes that need an export read, nothing else.
+Probes: probe_neg_assignargs, probe_neg_createdclass, probe_neg_cresult, probe_neg_emitted, probe_neg_emittedblock, probe_neg_infoline, probe_neg_jumpform, probe_neg_lineassign, probe_neg_lvardefs, probe_neg_methname, probe_neg_notation, probe_neg_payloadsigns, probe_neg_types
+probe_neg_emittedlines (094) reads only Tool.$pathToRefQuiet, already in the cut: its finding lines measured identical against the cut and against Executor_2026-11-10_18-53-14. Not cut again.
+Not a library to check scripts against: pass the export of the target library for that (check_all.py --export).

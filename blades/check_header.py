@@ -9,6 +9,9 @@ Rules enforced (CONTRACT.md §1.5):
  1. GENERATOR line present, with a version and a DATE plus TIME
     form:  # GENERATOR: <name> v<n> — YYYY-MM-DD HH:MM
     READER and PROBE are accepted in place of GENERATOR.
+ 1b. the version is 'v' and DIGITS only: 'v1a' FAILS. $parseHeader reads 'v'
+    and the digits, so title and run folder lose the letter. A second try
+    of the same version is the next number.
  2. RUNS-IN line present, naming the EXECUTOR VERSION the script was written
     for, major.minor:
         # RUNS-IN:  EXECUTOR 1.0
@@ -19,6 +22,9 @@ Rules enforced (CONTRACT.md §1.5):
     <major>.<minor> FAILS -- a typo here is the author's, and the console would
     only mention it. The form before 1.0, '(v1.<n> variable set)', still
     passes, with a NOTE.
+ 2b. no STUDIO line: a NOTE (thread 102, owner). '# STUDIO: 8.1.7' names the
+    lowest Omnis the script runs in; check_all picks that version's profile,
+    and the console asks before it runs in a lower Omnis (CONTRACT.md 1.5).
  3. CREATES / MODIFIES / REMOVES lines present (may say 'nothing')
  4. the script opens its protocol with a run stamp:
     Calculate result as con('run ',#T, ...) -- or con('run manually ',#T, ...)
@@ -68,6 +74,11 @@ def check(path, text):
         g = gen[0]
         if not re.search(r'\bv\d+', g):
             probs.append("GENERATOR line carries no version (v1, v2, ...)")
+        mv = re.search(r'(?<![\w])v\d+[A-Za-z_]\w*', g)
+        if mv:
+            probs.append(f"version '{mv.group(0)}' -- digits only (v1, v2, ...): "
+                         "$parseHeader reads 'v' and the digits, so title and run "
+                         "folder lose the rest (rule 1b). Take the next number")
         m = re.search(r'(\d{4}-\d{2}-\d{2})(\s+(\d{1,2}:\d{2}))?', g)
         if not m:
             probs.append("GENERATOR line carries no date")
@@ -96,6 +107,12 @@ def check(path, text):
         else:
             probs.append("RUNS-IN line names no Executor version "
                          "(e.g. EXECUTOR 1.0)")
+
+    # --- 2b STUDIO: a NOTE when missing (thread 102, owner) ---------------
+    if not any(re.match(r'\s*[#;]\s*STUDIO:', l) for l in lines):
+        probs.append("NOTE no STUDIO line -- name the lowest Omnis the script "
+                     "runs in, e.g. '# STUDIO: 10.22' (CONTRACT.md 1.5); the "
+                     "console asks before it runs in a lower one")
 
     # --- 3 CREATES / MODIFIES / REMOVES ------------------------------------
     for key in ('CREATES', 'MODIFIES', 'REMOVES'):

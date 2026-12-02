@@ -1,0 +1,74 @@
+# Rebuilds the lines of this instance from execSnippets; the class has no lines.
+# Folder names: a number in front sets the order and is not shown; + makes a submenu;
+# ! loads AND runs its scripts (without ! a script is only loaded). A folder starting with _ is ignored.
+Do $cinst.$objs.$makelist($ref) Returns lList
+For lList.$line from 1 to lList.$linecount step 1
+	Do $cinst.$objs.$remove(lList.c1)
+End For
+# execSnippets beside the library, the folder of Load Snippet and Save to Snippets (built as $snippetLoad builds it).
+Calculate lBase as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execSnippets',sys(9))
+Do FileOps.$createdir(lBase,kTrue)
+Do $cinst.$addFiles(lBase,kFalse)
+Calculate lSubCount as 0
+Do FileOps.$filelist(kFileOpsIncludeDirectories,lBase,kFileOpsInfoName+kFileOpsInfoFullName) Returns lDirs
+Do lDirs.$sort($ref.name,kFalse)
+For lDirs.$line from 1 to lDirs.$linecount step 1
+	Calculate lName as lDirs.name
+	If (mid(lName,1,1)<>'_')&(mid(lName,1,1)<>'.')
+		Calculate lText as $cinst.$strip(lName)
+		Calculate lPrefix as mid(lName,1,len(lName)-len(lText))
+		Calculate lPath as lDirs.fullname
+		If mid(lPath,len(lPath),1)<>sys(9)
+			Calculate lPath as con(lPath,sys(9))
+		End If
+		# One cascade class per submenu: a menu holds ONE instance per cascade class. The n-th + folder gets
+		# mSnippetsSub_<n>, a lean subclass of mSnippetsSub, made here when it is missing.
+		Calculate lIsSub as pos('+',lPrefix)>0
+		If lIsSub
+			Calculate lSubCount as lSubCount+1
+			Calculate lSubName as con('mSnippetsSub_',lSubCount)
+			Set reference lClass to $clib.$classes.$findname(lSubName)
+			If isclear(lClass)
+				Do $clib.$classes.$findname('mSnippetsSub').$makesubclass(lSubName)
+				Set reference lClass to $clib.$classes.$findname(lSubName)
+			End If
+			If isclear(lClass)
+				Calculate lIsSub as kFalse
+				OK message Snippets {No subclass of mSnippetsSub could be made: the folder is shown flat.}
+			Else
+				# A class made at run time lives in the folder DynamicObjects, which the verdict skips.
+				Set reference lFolder to $clib.$classes.$findname('DynamicObjects')
+				If isclear(lFolder)
+					OK message Snippets {The folder DynamicObjects is missing: the submenu class stays at the top level.}
+				Else
+					Do lClass.$parentfolder.$assign(lFolder.$ident)
+				End If
+			End If
+		End If
+		If lIsSub
+			Do $cinst.$objs.$add(lText,kTrue) Returns lRef
+			Do lRef.$cascade.$assign(lSubName)
+			Set reference lSubRef to lRef.$menuinst
+			If isclear(lSubRef)
+				OK message Snippets {A submenu line has no instance: $menuinst is empty after $cascade.}
+			Else
+				# The instance of a submenu outlives the rebuild of its line: empty it first.
+				Do lSubRef.$objs.$makelist($ref) Returns lList
+				For lList.$line from 1 to lList.$linecount step 1
+					Do lSubRef.$objs.$remove(lList.c1)
+				End For
+				Do lSubRef.$addFiles(lPath,pos('!',lPrefix)>0)
+			End If
+		Else
+			Do $cinst.$objs.$add('-',kTrue) Returns lRef
+			Calculate lRef.$text as ''
+			Do $cinst.$addFiles(lPath,pos('!',lPrefix)>0)
+		End If
+	End If
+End For
+Do $cinst.$objs.$add('-',kTrue) Returns lRef
+Calculate lRef.$text as ''
+Do $cinst.$objs.$add('Open Snippets Folder',kTrue) Returns lRef
+Do lRef.$userinfo.$assign('folder')
+Do $cinst.$objs.$add('Refresh',kTrue) Returns lRef
+Do lRef.$userinfo.$assign('refresh')

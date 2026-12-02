@@ -19,7 +19,7 @@ If pReset
 	Do $cinst.$resetLayout() ## factory layout before anything stored is applied
 End If
 Set reference iErrorsRef to $itasks.[$clib().$name].$errors().$ref
-Set reference iBackupsRef to $itasks.Executor.$backups().$ref
+Set reference iBackupsRef to $itasks.[$clib().$name].$backups().$ref
 Do $cinst.$labelErrorList()
 Do $cinst.$labelBackupList()
 Do $cinst.$applyWindowLayout() ## stored window geometry, list widths, pane heights

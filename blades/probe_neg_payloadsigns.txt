@@ -1,0 +1,15 @@
+# probe_neg_payloadsigns -- negative and positive cases for check_jumplinks rule 11 (a payload holds no ' ##' and no second '#>')
+# Expected: 3 FAIL (lines marked BAD), 2 valid (lines marked GOOD), the Copy line marked GOOD not counted.
+## ===== JUMP LINKS 1.0 =====
+# GOOD: a payload without signs
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 01 select 1 line (1), paste #> Calculate line as 1
+# GOOD: a payload with a hash variable and a #? (text)
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 02 select 1 line (1), paste #> If #SHIFT\n# a text after #? is shown
+# GOOD: a Copy line without signs
+# Copy ## 03 the text #> some text
+# BAD: an Omnis comment in the payload
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 04 select 1 line (1), paste #> Calculate line as 1 ## the first row
+# BAD: a second #> in the payload
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 05 select 1 line (1), paste #> # the sign #> copies
+# BAD: a Copy line with ' ##' in the payload
+# Copy ## 06 the text #> Calculate x as 1 ## a note

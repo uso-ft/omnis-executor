@@ -1,6 +1,28 @@
 On evResized
+	Do $cinst.$keepMinHeight() ## the window keeps the room its elastic container needs (thread 097)
 	Do $cinst.$fitJumpListDivider()
 	If cView>0 ## the grid is hidden in Script view
 		Do $cinst.$adjustJumpLineHeight()
 	End If
 	Do $cinst.$redraw()
+	
+On evCanDrop
+	If pDragType=kDragOperatingSystem
+		Set reference ref to $cinst.$objs.$findname('Dragborder')
+		Do ref.$visible.$assign(kTrue)
+		Do ref.$redraw()
+		If pDragValue.fileext='txt'
+			Quit method kTrue
+		End If
+	End If
+	Quit method kFalse
+	
+On evDrop
+	Set reference ref to $cinst.$objs.$findname('Dragborder')
+	Do ref.$visible.$assign(kFalse)
+	If pDragType=kDragOperatingSystem
+		If pDragValue.fileext='txt'
+			Do $cinst.$snippetLoad(pDragValue.1.filename)
+			Quit method kTrue
+		End If
+	End If

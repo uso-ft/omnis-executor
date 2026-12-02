@@ -62,7 +62,7 @@
 			"calc": "Break if error ON and efBreakText empty = break on every error that is not ignored.\r# With a text: break only when code, error text, running line or location contain it (case-insensitive)."
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 282,
+		"top": 291,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

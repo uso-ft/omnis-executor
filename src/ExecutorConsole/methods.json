@@ -45,7 +45,13 @@
 
 		],
 		"lvardefs": [
-
+			{
+				"name": "ref",
+				"order": 1,
+				"type": "kItemref",
+				"subtype": "",
+				"sublen": 0
+			}
 		]
 	},
 	{
@@ -839,6 +845,13 @@
 				"sublen": 100000000
 			},
 			{
+				"name": "vFolder",
+				"order": 1,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0
+			},
+			{
 				"name": "vResult",
 				"order": 4,
 				"type": "kCharacter",
@@ -887,6 +900,27 @@
 				"name": "cr",
 				"order": 17,
 				"type": "kItemref",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "dAfter",
+				"order": 21,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "dBefore",
+				"order": 20,
+				"type": "kList",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "dDiff",
+				"order": 22,
+				"type": "kList",
 				"subtype": "",
 				"sublen": 0
 			},
@@ -1178,6 +1212,15 @@
 				"subtype": "kSimplechar",
 				"sublen": 100000000,
 				"param": 1
+			},
+			{
+				"name": "pDynamic_opt",
+				"order": 10,
+				"type": "kBoolean",
+				"subtype": 0,
+				"sublen": 0,
+				"param": 2,
+				"initval": "kFalse"
 			}
 		],
 		"lvardefs": [
@@ -1194,6 +1237,28 @@
 				"type": "kCharacter",
 				"subtype": "kSimplechar",
 				"sublen": 100000000
+			},
+			{
+				"name": "dynId",
+				"order": 12,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0
+			},
+			{
+				"name": "dynRef",
+				"order": 11,
+				"type": "kItemref",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "isDyn",
+				"order": 13,
+				"type": "kBoolean",
+				"subtype": 0,
+				"sublen": 0,
+				"initval": "kFalse"
 			},
 			{
 				"name": "libName",
@@ -3300,23 +3365,7 @@
 		"name": "$loadExecutionLogRow",
 		"order": 73,
 		"pvardefs": [
-			{
-				"name": "pLine",
-				"order": 2,
-				"type": "kInteger",
-				"subtype": "k32bitint",
-				"sublen": 0,
-				"param": 1
-			},
-			{
-				"name": "pKeepSelection",
-				"order": 3,
-				"type": "kBoolean",
-				"subtype": 0,
-				"sublen": 0,
-				"param": 2,
-				"initval": "kFalse"
-			}
+
 		],
 		"lvardefs": [
 
@@ -3704,7 +3753,22 @@
 		"name": "$snippetLoad",
 		"order": 85,
 		"pvardefs": [
-
+			{
+				"name": "pFilePath_opt",
+				"order": 6,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000,
+				"param": 1
+			},
+			{
+				"name": "pResult_opt",
+				"order": 7,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000,
+				"param": 2
+			}
 		],
 		"lvardefs": [
 			{
@@ -4105,5 +4169,86 @@
 
 		],
 		"empty": true
+	},
+	{
+		"name": "$keepMinHeight",
+		"order": 96,
+		"pvardefs": [
+
+		],
+		"lvardefs": [
+			{
+				"name": "lClientRef",
+				"order": 1,
+				"type": "kItemref",
+				"subtype": "",
+				"sublen": 0
+			},
+			{
+				"name": "lDiff",
+				"order": 2,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0
+			}
+		]
+	},
+	{
+		"name": "$studioKey",
+		"order": 97,
+		"pvardefs": [
+			{
+				"name": "pVersion",
+				"order": 1,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000,
+				"param": 1
+			}
+		],
+		"lvardefs": [
+			{
+				"name": "lI",
+				"order": 7,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0
+			},
+			{
+				"name": "lKey",
+				"order": 4,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lN",
+				"order": 5,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0
+			},
+			{
+				"name": "lP",
+				"order": 6,
+				"type": "kInteger",
+				"subtype": "k32bitint",
+				"sublen": 0
+			},
+			{
+				"name": "lPart",
+				"order": 3,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			},
+			{
+				"name": "lRest",
+				"order": 2,
+				"type": "kCharacter",
+				"subtype": "kSimplechar",
+				"sublen": 100000000
+			}
+		]
 	}
 ]

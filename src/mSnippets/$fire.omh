@@ -1,0 +1,26 @@
+# Refresh rebuilds (mSnippets only); any other line loads its script into the console, with R it also runs it as Run does, unless Cmnd or Opt (macOS) or Ctrl (Windows) is held (not Shift alone: it opens the line in design mode; on Windows Alt closes the menu).
+If pInfo='refresh'
+	Do $cinst.$build()
+	Quit method
+End If
+If pInfo='folder'
+	Do $cinst.$openFolder()
+	Quit method
+End If
+If len(pInfo)<2
+	Quit method
+End If
+Calculate lRun as mid(pInfo,1,1)='R'
+# Cmnd or Opt (macOS) or Ctrl (Windows) held: a script of a ! folder is loaded, not run. lHeld starts kFalse (its initial value); in 4.2 the next line is a comment (no cmd(), ctrl(), alt()), so a ! line runs there as before.
+Calculate lHeld as cmd()|ctrl()|alt()
+Calculate lPath as mid(pInfo,2,len(pInfo))
+# $clib, not a library name: a renamed copy of the Executor opens its own console.
+Do $clib.$classes.ExecutorConsole.$openonce('*') Returns lRef
+If isclear(lRef)
+	OK message Snippets {The console did not open.}
+	Quit method
+End If
+Do lRef.$snippetLoad(lPath,pick(lRun&lHeld,'','Loaded, not run (Cmnd, Opt or Ctrl held).'))
+If lRun&not(lHeld)
+	Do lRef.$runExecutor()
+End If

@@ -226,7 +226,7 @@ def scan(text, sigs, where):
 def load_shadowed():
     """Method names that Omnis documents itself. A library may declare a
     method of the same name; a call site then cannot be attributed."""
-    for cand in (os.path.join(HERE, 'notation_vocab.json'), 'notation_vocab.json'):
+    for cand in (data_file('notation_vocab.json'), 'notation_vocab.json'):
         if os.path.isfile(cand):
             v = json.load(open(cand, encoding='utf-8'))
             return set(v.get('help_member', [])) | set(v.get('help_mention', []))
@@ -234,6 +234,17 @@ def load_shadowed():
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# A Studio profile (check_all --studio, BLADES_SETUP 5z6) keeps its own data
+# files; check_all names its folder in OMNIS_BLADES_PROFILE. Looked up first.
+DATA = [d for d in (os.environ.get('OMNIS_BLADES_PROFILE'), HERE) if d]
+
+
+def data_file(name):
+    for d in DATA:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return os.path.join(DATA[0], name)
 SHADOWED = load_shadowed()
 
 

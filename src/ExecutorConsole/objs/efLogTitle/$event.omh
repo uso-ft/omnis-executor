@@ -1,9 +1,7 @@
 On evAfter
 	Do $cinst.$logSetValues()
-	
-On evKey
-	If pSystemKey=kTabKey&#SHIFT
+	If pNextCode=evTab
+		Queue set current field efTargetPath ## Tab and Shift+Tab: the order of the console (thread 097)
+	Else If pNextCode=evShiftTab
 		Queue set current field efScript
-	Else If pSystemKey=kTabKey
-		Queue set current field efTargetPath
 	End If

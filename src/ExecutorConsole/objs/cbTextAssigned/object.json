@@ -59,7 +59,7 @@
 			"calc": "Checked: the current text is assigned to the executor method"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 160,
+		"top": 192,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

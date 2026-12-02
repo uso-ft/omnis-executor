@@ -1,0 +1,8 @@
+Calculate name as con($clib.$name)
+Calculate name2 as con($clib().$name)
+Calculate text as con($ctask().$name,'.',$cclass().$name)
+Do list.$cols.$sendall(text.$assign(con(text,',',$sendallref.$name)))
+Do $clib.$classes.$makelist($ref.$name) Returns list
+Calculate text2 as '$clib.$name'
+Calculate name3 as classRef.$name
+Calculate name3 as $clib.$prefs.$iconlib

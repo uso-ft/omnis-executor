@@ -34,6 +34,9 @@ Do $cinst.$setJumplistHeight() ## visible or not, and the height in Split
 If cView>0
 	Do $cinst.$adjustJumpLineHeight()
 End If
+If line<1|line>cJumpLinks.$linecount
+	Calculate line as min(1,cJumpLinks.$linecount)
+End If
 Calculate cJumpLinks.$line as line
 Do $cinst.$objs.cbFixJumpLinks.$enabled.$assign(cView=1)
 Do $cinst.$objs.cbFixJumpLine.$enabled.$assign(cView>0)

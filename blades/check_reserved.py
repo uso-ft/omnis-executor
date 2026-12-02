@@ -38,6 +38,17 @@ rules.
 import sys, re, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# A Studio profile (check_all --studio, BLADES_SETUP 5z6) keeps its own data
+# files; check_all names its folder in OMNIS_BLADES_PROFILE. Looked up first.
+DATA = [d for d in (os.environ.get('OMNIS_BLADES_PROFILE'), HERE) if d]
+
+
+def data_file(name):
+    for d in DATA:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return os.path.join(DATA[0], name)
 TABLE_NAME = 'omnis_reserved_table.txt'
 
 # The groups whose $add names a METHOD, and those whose $add names a VARIABLE
@@ -57,7 +68,7 @@ FORBIDDEN = set('.$&()[]#')
 
 
 def load_reserved():
-    for cand in (os.path.join(HERE, TABLE_NAME), TABLE_NAME):
+    for cand in (data_file(TABLE_NAME), TABLE_NAME):
         if os.path.isfile(cand):
             names = set()
             with open(cand, encoding='utf-8', errors='replace') as fh:

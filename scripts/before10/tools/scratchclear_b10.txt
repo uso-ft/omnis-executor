@@ -1,0 +1,73 @@
+; GENERATOR: scratchclear_b10 v1 - 2026-12-01 18:40 - before Studio 10: empties execScratch: removes every class but the system classes and folders
+; CREATES:  nothing
+; MODIFIES: nothing
+; REMOVES:  nothing
+; RUNS-IN:  EXECUTOR 1.0
+; STUDIO:   4.2
+;
+; WHAT IT IS FOR
+; execScratch is the playground of the examples and of probes; this empties it for a fresh start.
+;
+; WHAT IT DOES
+; 1. Lists the classes of execScratch once ($makelist): system classes and folders stay (a loop on
+;    $first() ran into #ICONS, which cannot be removed - cookbook, cleaning up scratch).
+; 2. Asks first: No/Yes, No is the default. (Before it, the console's danger scan asks too: stage A, a class
+;    removed by a reference - that is this script.)
+; 3. Removes the rest one by one and counts only what is really gone; a class still there is named
+;    (an open window of it, for instance - close it and run again).
+; The vault execBackup_execScratch is left alone: older copies stay restorable.
+;
+; THE VERDICT IS conflict WHEN IT REMOVED SOMETHING: the header cannot name classes not known when it was written, so
+; REMOVES says nothing and the manifest reports every removal as undeclared. For the same reason the
+; Executor makes NO backup of them in this run - what is removed is gone, unless an earlier run backed it up.
+; Before 10: an empty reference is read as in slice_b10 (isclear does not compile in 4.2, lore 11.8); $classtype*1
+; in $makelist as slice_b10 v4 (ran in 4.2).
+
+Calculate result as con('run ',#T,' - scratchclear_b10 v1',kCr)
+Set reference ref4 to $root.$libs.$findname('execScratch')
+If pick(isnull(ref4),not(ref4<>''),kTrue)
+   Calculate result as con(result,'[scratch ]   execScratch is not open - close the console and open it again, then run this again',kCr)
+   Quit method result
+End If
+
+Do ref4.$classes.$makelist($ref.$name,$ref.$classtype*1) Returns list
+Calculate count as 0 ;; classes to remove
+Calculate text as '' ;; their names
+For list.$line from 1 to list.$linecount step 1
+   If (list.C2<>kSystemtable)&(list.C2<>kFolder)
+      Calculate count as count+1
+      Calculate text as con(text,pick(len(text)=0,', ',''),list.C1)
+   End If
+End For
+If count=0
+   Calculate result as con(result,'[scratch ]   nothing to remove: ',list.$linecount,' class(es), all system classes or folders',kCr)
+   Quit method result
+End If
+Calculate text2 as pick(len(text)>120,text,con(mid(text,1,120),' ...'))
+No/Yes message scratchclear (Icon) {Remove [count] class(es) from execScratch?////[text2]////No backup is made of them in this run.}
+If flag false
+   Calculate result as con(result,'[scratch ]   ',count,' class(es) - No: nothing removed',kCr)
+   Quit method result
+End If
+
+Calculate count2 as 0 ;; removed
+Calculate text3 as '' ;; still there
+For list.$line from 1 to list.$linecount step 1
+   If (list.C2<>kSystemtable)&(list.C2<>kFolder)
+      Set reference classRef to ref4.$classes.$findname(list.C1)
+      If not(pick(isnull(classRef),not(classRef<>''),kTrue))
+         Do ref4.$classes.$remove(classRef)
+      End If
+      If $root.$libs.$findname('execScratch').$classes.$findname(list.C1).$ident=0 ;; isclear of a $findname before 10 (lore 11.8)
+         Calculate count2 as count2+1
+      Else
+         Calculate text3 as con(text3,pick(len(text3)=0,', ',''),list.C1)
+      End If
+   End If
+End For
+Calculate result as con(result,'[scratch ]   ',count2,' of ',count,' class(es) removed',kCr)
+If len(text3)>0
+   Calculate result as con(result,'[scratch ]   still there: ',text3,' - an open window of it? Close it and run again',kCr)
+End If
+Calculate result as con(result,'[verdict ]   conflict is expected: the removals cannot be declared in the header',kCr)
+Quit method result

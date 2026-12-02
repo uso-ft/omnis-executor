@@ -1,0 +1,265 @@
+# GENERATOR: slice v3 - 2026-11-29 01:25 - a NEW library with classes of an open library: its Startup_Task, every file class and the classes and folders named, copied by $classdata and checked by name
+# CREATES:  nothing
+# MODIFIES: nothing
+# REMOVES:  nothing
+# RUNS-IN:  EXECUTOR 1.0
+# STUDIO:   10.22
+#
+# Studio 10 and later; slice_b10 v3 is the same job before Studio 10 (measured in 4.2, lore 11.8). Close the design windows of the
+# library first. Both ADAPT HERE lines are empty at the factory.
+# Into <folder of the library>slices/<name>_SLICE_<date>_<time>, opened under that name and LEFT OPEN, without its startup task:
+# its Startup_Task (when it has one; execScratch has none, cookbook D3), every file class, every class named (any type), and for a folder named every class in it at every level - all at
+# the top. A class belongs to the folder when the chain of its $parentfolder reaches the folder's $ident ($findident, lore 5.2).
+# Per class: $classes.$add($classtype*1,name), $classdata, $external kTrue AFTER it, $superclass, Save class; a system class
+# (#STYLES ...) is written over the slice's own when it has one, else added - not compared. Then compared by name: methods; task
+# variables or objects; type, superclass, design task. A superclass outside the slice is reported, not stopped: the JSON export of
+# the slice writes nothing then (23452, lore 11.5). Not carried: folders, $desc, $version (lore 5.3).
+# The verdict reads conflict: the open slice is a new library no header can name (cookbook D3); the Executor stamps
+# EXEC-BUILD=1 into its $userinfo.
+# Measured in 10.22 (slice v2, 2026-11-29 01:20, lore 5.2): the folder chain, $classtype*1, a set superclass carried; Create library
+# makes #STYLES and the folder System Classes itself, so a system class named is written over. Not measured: a system class named.
+
+Calculate result as con('run ',#T,' - slice v3',kCr)
+
+Calculate name2 as '' ## ADAPT HERE: the internal name of the open library to slice
+Calculate text as '' ## ADAPT HERE: the classes or folders to carry, separated by commas, e.g. 'wLetters,Letters'
+
+Set reference ref to $root.$libs.$findname(name2)
+If isclear(ref)
+   OK message slice (Icon) {No open library is named in the first ADAPT HERE line of the script: '[name2]'.//Nothing was done.}
+   Calculate result as con(result,'[stop    ] library not open: ',name2,kCr)
+   Quit method result
+End If
+Begin reversible block
+   Calculate $clib.$ignoreexternal as kTrue
+End reversible block
+Do vars.$cols.$add('fid',kInteger,k32bitint)
+Do vars.$cols.$add('pid',kInteger,k32bitint)
+
+# ====== PLAN - list2: Startup_Task, every file class, then the names asked for
+Do list2.$define()
+Do list2.$cols.$add('cName',kCharacter,kSimplechar,1000)
+Set reference ref3 to ref.$classes.$findname('Startup_Task')
+If isclear(ref3)
+   Calculate result as con(result,'[plan    ] ',name2,' has no Startup_Task - none is carried',kCr)
+Else
+   Do list2.$add('Startup_Task')
+End If
+Calculate count as ref.$classes.$count()
+Set reference ref3 to ref.$classes.$first()
+For n from 1 to count step 1
+   If isclear(ref3)
+      Break to end of loop
+   End If
+   Calculate text2 as ref3.$classtype
+   If text2='file'
+      Do list2.$add(ref3.$name)
+   End If
+   Set reference ref3 to ref.$classes.$next(ref3)
+End For
+Calculate count2 as 0
+Calculate count3 as 0
+Calculate text as con(text,',')
+For n from 1 to 5000 step 1
+   If len(text)=0
+      Break to end of loop
+   End If
+   Calculate n2 as pos(',',text)
+   Calculate name3 as trim(mid(text,1,n2-1))
+   Calculate text as mid(text,n2+1,10000000)
+   If len(name3)>0
+      Calculate count3 as count3+1
+      Set reference ref3 to ref.$classes.$findname(name3)
+      If isclear(ref3)
+         Calculate result as con(result,'[stop    ] not a class of ',name2,': ',name3,kCr)
+         Calculate count2 as count2+1
+      Else
+         Calculate text2 as ref3.$classtype
+         If text2='folder'
+            Calculate result as con(result,'[names   ] ',name3,' is a folder: every class in it, at every level, comes in at the top',kCr)
+            Calculate vars.fid as ref3.$ident
+            Set reference ref4 to ref.$classes.$first()
+            For n3 from 1 to count step 1
+               If isclear(ref4)
+                  Break to end of loop
+               End If
+               # up the chain of folders until the top (0) or the folder named
+               Calculate vars.pid as ref4.$parentfolder
+               For n2 from 1 to 100 step 1
+                  If (vars.pid=0)|(vars.pid=vars.fid)
+                     Break to end of loop
+                  End If
+                  Set reference objRef to ref.$classes.$findident(vars.pid)
+                  If isclear(objRef)
+                     Calculate vars.pid as 0
+                  Else
+                     Calculate vars.pid as objRef.$parentfolder
+                  End If
+               End For
+               Calculate text2 as ref4.$classtype
+               Calculate name3 as ref4.$name
+               If (vars.pid=vars.fid)&(text2<>'folder')&(list2.$search(list2.cName=name3,kTrue,kFalse,kFalse,kFalse)=0)
+                  Do list2.$add(name3)
+               End If
+               Set reference ref4 to ref.$classes.$next(ref4)
+            End For
+         Else If list2.$search(list2.cName=name3,kTrue,kFalse,kFalse,kFalse)=0
+            Do list2.$add(name3)
+         End If
+      End If
+   End If
+End For
+If count3=0
+   OK message slice (Icon) {No class is named in the second ADAPT HERE line of the script.//Write the classes or folders to carry there, separated by commas, then run again.//Nothing was done.}
+   Calculate result as con(result,'[stop    ] no class named in the second ADAPT HERE line. Nothing done.',kCr)
+   Quit method result
+End If
+If count2>0
+   Calculate result as con(result,'[stop    ] ',count2,' name(s) refused - correct the ADAPT HERE line. Nothing done.',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[plan    ] ',list2.$linecount,' classes into the slice (Startup_Task, file classes, the names)',kCr)
+
+# ====== THE NEW LIBRARY - slices/ beside the library file, named like its file
+Calculate text3 as ref.$pathname
+Calculate name3 as con(mid(text3,1,rpos(sys(9),text3)),'slices',sys(9))
+If not(FileOps.$doesfileexist(name3))
+   Do FileOps.$createdir(name3,kTrue)
+End If
+If not(FileOps.$doesfileexist(name3))
+   Calculate result as con(result,'[stop    ] the folder ',name3,' could not be made. Nothing done.',kCr)
+   Quit method result
+End If
+Calculate name as con(name2,'_SLICE_',jst(#D,'D:yMD'),'_',jst(#T,'T:HNS'))
+Calculate text3 as con(name3,name)
+Set reference ref2 to $root.$libs.$findname(name)
+If FileOps.$doesfileexist(text3)|not(isclear(ref2))
+   Calculate result as con(result,'[stop    ] ',name,' exists or is open already - run again in a second. Nothing done.',kCr)
+   Quit method result
+End If
+Create library (Do not close others) [text3],[name]
+Set reference ref2 to $root.$libs.$findname(name)
+If isclear(ref2)
+   Calculate result as con(result,'[stop    ] Create library made no library at ',text3,kCr)
+   Quit method result
+End If
+Set reference ref3 to ref2.$classes.$findname('Startup_Task')
+If not(isclear(ref3))
+   Do ref3.$external.$assign(kTrue)
+   Do ref2.$classes.$remove(ref3)
+End If
+Set reference ref3 to ref2.$classes.$findname('Startup_Task')
+If isclear(ref3)
+   Calculate result as con(result,'[create  ] ',text3,', its empty Startup_Task removed',kCr)
+Else
+   Calculate result as con(result,'[stop    ] ',text3,': the empty Startup_Task could NOT be removed. The library stays open.',kCr)
+   Quit method result
+End If
+
+# ====== COPY, then compare by name (list and list3; list2 is the plan)
+Calculate count2 as 0
+For n3 from 1 to list2.$linecount step 1
+   Calculate name3 as list2.[n3].cName
+   Set reference ref3 to ref.$classes.$findname(name3)
+   Calculate text2 as ref3.$classtype
+   Calculate text as ''
+   If text2='systemtable'
+      Calculate result as con(result,'[copy    ] ',name3,': a system class - written over the slice''s own or added, not compared',kCr)
+   End If
+   Set reference ref4 to ref2.$classes.$findname(name3)
+   If isclear(ref4)
+      Calculate n as ref3.$classtype*1
+      Set reference ref4 to ref2.$classes.$add(n,name3)
+   End If
+   If isclear(ref4)
+      Calculate text as con(' (',text2,') $add made NO class')
+   Else
+      Calculate flag1 as kFalse
+      Do ref4.$classdata.$assign(ref3.$classdata) Returns flag1
+      Calculate flag2 as kFalse
+      Do ref4.$external.$assign(kTrue) Returns flag2
+      Calculate n as pos(con(',',text2,','),',window,report,menu,toolbar,object,task,table,remoteform,remotetask,')
+      If n>0
+         Do ref4.$superclass.$assign(ref3.$superclass)
+      End If
+      Save class [con(name,'.',name3)]
+      Calculate flag3 as #F
+      Set reference ref4 to ref2.$classes.$findname(name3)
+      If (not(flag1&flag2&flag3))|isclear(ref4)
+         Calculate text as con(' $classdata ',flag1,', $external ',flag2,', Save class ',flag3,' - NOT copied')
+      Else
+         For n2 from 1 to 2 step 1
+            If n2=1
+               Do ref3.$methods.$makelist($ref.$name) Returns list
+               Do ref4.$methods.$makelist($ref.$name) Returns list3
+            Else If pos(con(',',text2,','),',task,remotetask,')>0
+               Do ref3.$tvardefs.$makelist($ref.$name) Returns list
+               Do ref4.$tvardefs.$makelist($ref.$name) Returns list3
+            Else If pos(con(',',text2,','),',window,report,menu,toolbar,search,file,schema,query,table,remoteform,')>0
+               Do ref3.$objs.$makelist($ref.$name) Returns list
+               Do ref4.$objs.$makelist($ref.$name) Returns list3
+            Else
+               Break to end of loop
+            End If
+            Do list.$sort(list.C1,kFalse)
+            Do list3.$sort(list3.C1,kFalse)
+            Calculate count as pick(list.$linecount=list3.$linecount,1,0)
+            For count3 from 1 to list.$linecount step 1
+               If list.[count3].C1<>list3.[count3].C1
+                  Calculate count as count+1
+               End If
+            End For
+            If count>0
+               Calculate text as con(text,pick(n2=1,' variables/objects',' methods'),' ',list.$linecount,' -> ',list3.$linecount,' (',count,' differ)')
+            End If
+         End For
+         Calculate text3 as ref4.$classtype
+         If text3<>text2
+            Calculate text as con(text,' type ',text2,' -> ',text3)
+         End If
+         If n>0
+            Calculate text3 as ref4.$superclass
+            If text3<>ref3.$superclass
+               Calculate text as con(text,' superclass ',ref3.$superclass,' -> ',text3)
+            Else If pos('.',text3)>0
+               Calculate result as con(result,'[super   ] ',name3,': ',text3,' names a library - open it beside the slice for the export',kCr)
+            Else If (len(text3)>0)&(list2.$search(list2.cName=text3,kTrue,kFalse,kFalse,kFalse)=0)
+               Calculate result as con(result,'[super   ] ',name3,': ',text3,' is not in the slice - add it to the ADAPT HERE line',kCr)
+            End If
+         End If
+         Calculate text3 as ref3.$designtaskname
+         Calculate name3 as ref4.$designtaskname
+         If text3<>name3
+            Calculate text as con(text,' design task ',text3,' -> ',name3)
+         End If
+      End If
+   End If
+   If len(text)>0
+      Calculate result as con(result,'[copy    ] ',list2.[n3].cName,':',text,kCr)
+      Calculate count2 as count2+1
+   End If
+End For
+Calculate result as con(result,'[copy    ] ',list2.$linecount,' classes copied, ',count2,' with a difference',kCr)
+
+# ====== CHECK - close, open again without its startup task, every planned name must be there; the slice stays open
+Calculate text3 as ref2.$pathname
+Close library [name]
+Open library (Do not close others,Do not open startup task) [text3],[name]
+Set reference ref2 to $root.$libs.$findname(name)
+If isclear(ref2)
+   Calculate result as con(result,'[stop    ] the slice did NOT open again: ',text3,kCr)
+   Quit method result
+End If
+Calculate n as 0
+For n3 from 1 to list2.$linecount step 1
+   Set reference ref4 to ref2.$classes.$findname(list2.[n3].cName)
+   If isclear(ref4)
+      Calculate result as con(result,'[check   ] MISSING after reopening: ',list2.[n3].cName,kCr)
+      Calculate n as n+1
+   End If
+End For
+Calculate result as con(result,'[check   ] after reopening: ',n,' planned class(es) missing',kCr)
+Calculate result as con(result,'[done    ] ',pick(((n+count2)=0)&(pos('[super   ]',result)=0),'NOT clean - read the lines above. ','clean. '),'The slice stays OPEN as ',name,', without its startup task: ',text3,kCr)
+Calculate result as con(result,'[done    ] next: lbsexport with this name in its ADAPT HERE line, for the JSON tree',kCr)
+
+Quit method result

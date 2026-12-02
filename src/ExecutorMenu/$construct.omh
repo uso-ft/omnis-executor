@@ -1,4 +1,5 @@
 If pos('CHIRURG',$clib().$name)
 	Do $cinst.$title.$assign('Chirurg')
 	Do $cinst.$objs.Console.$macshortcutkey.$assign('')
+	Do $cinst.$objs.Console.$winshortcutkey.$assign('')
 End If

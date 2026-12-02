@@ -52,7 +52,7 @@
 		"subwindowstyle": false,
 		"text": {
 			"type": 0,
-			"calc": "Show Executor"
+			"calc": "Show"
 		},
 		"textcolor": "RGB(0,0,34)",
 		"tooltip": {
@@ -60,9 +60,9 @@
 			"calc": "Shows Method Editor of Method to execute"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 179,
+		"top": 188,
 		"userinfo": "",
 		"visible": true,
-		"width": 162
+		"width": 70
 	}
 }

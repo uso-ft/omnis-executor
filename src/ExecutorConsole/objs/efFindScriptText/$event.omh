@@ -1,9 +1,7 @@
 On evAfter
-	Do $cinst.$findInScript(0,kFalse,kFalse)
-	
-On evKey
-	If pSystemKey=kTabKey&#SHIFT
-		Queue set current field efSourcePath
-	Else If pSystemKey=kTabKey
-		Queue set current field efScript
+	If pNextCode=evTab
+		Queue set current field efScript ## Tab: to where the search looks; a find that rang sends the focus back after this (thread 097)
+	Else If pNextCode=evShiftTab
+		Queue set current field efSourcePath ## Shift+Tab: to the source path (thread 097)
 	End If
+	Do $cinst.$findInScript(0,#MODIFIED,kFalse) ## the bell, and the focus held, only for a changed find text (thread 097)

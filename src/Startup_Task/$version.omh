@@ -14,4 +14,4 @@
 #
 # Semantic versioning (semver.org): MAJOR.MINOR.PATCH, a pre-release suffix while in beta.
 # Raise it by hand on a release and record the change in _Changelog.
-Quit method '1.0.0'
+Quit method '1.1.0'

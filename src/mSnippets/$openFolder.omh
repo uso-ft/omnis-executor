@@ -1,0 +1,14 @@
+# Opens execSnippets beside the library: on macOS in the Finder, on Windows in the Explorer (built by snipfolder v1).
+# Windows: Launch program with the folder alone, after the comma, opens it; its flag stays 0 even then, so it is not read.
+Calculate lBase as con(mid(sys(10),1,rpos(sys(9),sys(10))),'execSnippets')
+If sys(6)='X'
+	Calculate lRc as $root.$runapplescript(con('tell application "Finder" to open POSIX file "',lBase,'"'),lRes,lErr)
+	If lRc=0
+		Calculate lRc as $root.$runapplescript('tell application "Finder" to activate',lRes,lErr)
+	End If
+	If lRc<>0
+		OK message Snippets {The Finder did not open the folder (code [lRc]).//[lBase]}
+	End If
+Else
+	Launch program ,[lBase]
+End If

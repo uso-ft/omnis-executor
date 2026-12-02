@@ -1,100 +1,128 @@
-# GENERATOR: jsonfix v4 — 2026-10-18 17:40 — copies an open library, comments every line Omnis refuses, tags it, and exports the copy as JSON
+# GENERATOR: jsonfix v9 — 2026-11-07 15:10 — LOOK (default): the export of a copy laid beside the lines Omnis refuses, nothing written; FIX: those lines commented and tagged in the copy, for a tree that imports
 # CREATES:  nothing
 # MODIFIES: nothing
 # REMOVES:  nothing
 # RUNS-IN:  EXECUTOR 1.0
 #
 # WHAT IT IS FOR
-# A method line that no longer compiles fails the JSON export (23470, one error row per line, naming
-# neither class nor method). Omnis still writes the tree, but such a tree does NOT import again: the
-# library cannot be rebuilt from it. jsonfix comments those lines, so the export reports ok and the tree
-# imports; and it names every place. The usual cause is a variable that was removed; others are a line
-# naming a library that is not open, a constant or an object of an external component that is no longer
-# there, and old method text written for an earlier Omnis (the comment character changed from ; to #).
-# A removed local, instance or class variable shows as #???. A removed TASK variable does not: its lines
-# read $ctask.<name>, they compile, export and import, and fail only when they run. jsonfix does not find
-# them, and nothing else does either.
+# A method line that no longer compiles fails the JSON export (23470). The tree is still written, every
+# line as stored, unmarked: it can be READ. It does not IMPORT again (23522, lore 11.5). Measured in thread
+# 083 (jsonfix v5/v6, lore 11.5): the lines the export reports are exactly the lines refused when assigned
+# to themselves; the export names only the text, the self-assignment the place.
+#   look  - for reading (Galenus): the copy, the export, the places and causes. Nothing is written.
+#   fix   - for a library to be rebuilt from JSON in 10.22 (compact, a damaged file, classes moved): the
+#           refused lines are commented in the copy, # <the old line> ## @JSONFIX, and the copy exported again.
 #
 # WHAT IT DOES
-# 1. Name the library in the ADAPT HERE line below. It must be OPEN. Left empty, the script lists the
-#    open libraries and stops; nothing is done.
-# 2. Every superclass named as Lib.Class must lie in an open library. If one does not, a No/Yes
-#    message asks; No (the default) stops before anything is copied. Yes makes a MAP OF DEPENDENCIES:
-#    every line that cannot compile without that library is tagged, grouped by library in the protocol,
-#    and no export is tried - Omnis writes nothing at all when a superclass is missing (23452).
-#    Found are names resolved when a line compiles: variables (also those inherited from the missing
-#    superclass) and literal Lib.Class paths. Not found: what resolves at run time ($cinst.$method(),
-#    $ctask.<name>, class names held in strings).
-# 3. The FILE of the library is copied to execExports/jsonfix/<library>_<date>_<time>/ beside the
-#    Executor and opened from there as <library>_jsonfix, without its startup task. The library
-#    itself is never written. Unsaved changes in it are not in the copy: save first.
-# 4. In the copy, every line of every method (class methods, and the methods of every object of a
-#    window, remote form, report, menu, toolbar, and of the URIs of a RESTful remote task) is
-#    assigned to itself. A line Omnis refuses is turned into a comment and tagged at its end:
-#        # <the old line> ## @JSONFIX
-#    To bring such a line back, delete the two characters '# ' in front; the tag stays as an
-#    ordinary end-of-line comment. Find all of them with Find and Replace on @JSONFIX.
-#    A method that cannot be reached is not skipped in silence: the protocol names it.
-# 5. The copy is saved, closed, opened again from disk, and the tags are counted again there.
-# 6. The copy is exported as JSON into json/ in the same folder. Every error row and every warning
-#    the export reports is listed; for a 23470 row the place of the line is looked up. Such rows have
-#    other causes than a refused line, and jsonfix does not touch them. The protocol says whether the
-#    tree was written at all (library.json).
-# 7. The copy is closed. The protocol names every tagged line: class, method, line number, old text.
+# 1. Name the OPEN library and the mode in the two ADAPT HERE lines.
+# 2. Superclasses: look cuts an unreachable Lib.Class superclass IN THE COPY ($superclass.$assign(''),
+#    [cut     ]), so the export can run (with one missing, Omnis writes nothing: 23452). fix stops: open it.
+#    [tabstrip]  in both modes every tab strip of a window is removed IN THE COPY: in 10.22 it stops the
+#    export of its class half way (23461 showtabclosebox, no class.json, the tree does not import: lore
+#    11.5; fixed in later Omnis versions, owner). Its methods are named with their line count: they are
+#    not in the tree, not walked, and not in a library rebuilt from it - put the tab strip back by hand.
+# 3. The FILE is copied to execExports/jsonfix/<library>_<date>_<time>/ and opened as <library>_jsonfix,
+#    without its startup task. The library itself is never written. Unsaved changes are not in the copy.
+# 4. The copy is exported into json_before/: error rows, warnings, [tree    ] what is on disk - for every
+#    class its folder AND its class.json (a folder alone is no proof, lore 11.5).
+# 5. Pass 1: every line of every method assigned to itself, a refused one recorded, its cause from its 25208
+#    row (paired in order, only if the counts are equal). [both    ] / [exponly ] / [refonly ]: each 23470
+#    row against the walked lines; [disk    ] the line in its method file; [vals    ] refused lines holding
+#    .$vals. - a constant shown BY NUMBER, most likely of a library that is not open (lore 11.5).
+# 6. fix only, and only when the export of step 4 reported no 23431 (a library not open) and no refused line
+#    holds .$vals.: pass 2 comments every refused line, # <old> ## @JSONFIX (delete '# ' to bring it back;
+#    find all with Find and Replace on @JSONFIX); the tagged classes are saved, the copy closed and opened
+#    again from disk, pass 3 counts the tags there; the copy is exported into json/ and its tree checked as
+#    in step 4. Clean only with no error row, no 23470 and every class with its class.json. A COMMENT IS TEXT: a
+#    line read while a library is closed would keep $vals.<n> for good - that is why fix stops then.
+# 7. The copy is closed (look: without Save class; whether pass 1 reaches its file anyway is not measured).
 #
-# BEFORE YOU RUN IT
-# - Open EVERY library the code of this library names, and every library that holds one of its
-#   superclasses. They may name each other. A line naming a library that is not open is refused like
-#   a broken one, and would be commented although nothing is wrong with it. The protocol shows the
-#   refused lines in groups: one per missing superclass library (lines naming it), then with #??? in
-#   the text, then the rest. Where a refused line names a word before .$classes that is no open
-#   library, the protocol says so.
-# - Switch off "Break if error". Every refused line raises 25208. Every line that names an instance
-#   variable raises 25216 while it is written (the copy has no instance); the line arrives all the
-#   same. Reading or assigning some lines raises 25207 without a refusal. The error list fills up;
-#   that is expected.
-#
-# WHY COMMENT INSTEAD OF REPAIR
-# An AI that writes scripts sees text, not the library: it cannot know which variable a #??? stood
-# for. jsonfix keeps every broken line, commented and tagged, so that the JSON tree can be read at
-# all - by a person or by an AI - and the tagged lines are the material for the repair.
-#
-# Run twice: each run makes a new folder and a new copy; nothing is deleted. The Executor's header
-# says nothing: the copy is not open when the run starts and is closed before it ends.
-# A method is found again by its object's row and its name, right before its lines are walked: a
-# reference to the method of a nameless menu line, kept in a list, did not resolve later (v2, 11:10).
+# BEFORE YOU RUN IT: open every library the code names. Switch off "Break if error": every refused line
+# raises 25208, every line naming an instance variable 25216, some reads 25207 (lore 6.5).
+# A removed TASK variable is not found: its lines read $ctask.<name> and compile (lore 6.6).
+# ASSUMED: the tree path of an object's method (DISK); $objs.$remove on a container inside a window (the help
+# names it on the class; the tab strips left are counted again). Import the json/ tree: jsonimport_probe v3.
 # Measured on macOS only: copying the file of an open library (lore 12).
+# v9: the [done    ] line of a clean fix (v8 15:04 gave pick() four values and dropped the last two).
 
-Calculate result as con('run ',#T,' — jsonfix v4',kCr)
+Calculate result as con('run ',#T,' — jsonfix v9',kCr)
 
-Calculate name2 as '' ## ADAPT HERE: the name of the OPEN library to fix, e.g. 'MyLib'
+Calculate name2 as '' ## ADAPT HERE: the name of the OPEN library, e.g. 'MyLib'
+Calculate name3 as 'look' ## ADAPT HERE: 'look' (default, nothing written) or 'fix' (refused lines commented in the copy)
 
-Do vars.$cols.$add('tag',kCharacter,kSimplechar,100)
+Set reference ref4 to $itasks.[$clib().$name].$errors().$ref
 Do vars.$cols.$add('folder',kCharacter,kSimplechar,100000000)
-Do vars.$cols.$add('saved',kCharacter,kSimplechar,100000000)
 Do vars.$cols.$add('classes',kInteger,k32bitint)
 Do vars.$cols.$add('methods',kInteger,k32bitint)
-Do vars.$cols.$add('lines1',kInteger,k32bitint)
-Do vars.$cols.$add('lines2',kInteger,k32bitint)
-Do vars.$cols.$add('tagsBefore',kInteger,k32bitint)
-Do vars.$cols.$add('tagsDisk',kInteger,k32bitint)
-Do vars.$cols.$add('refusedVar',kInteger,k32bitint)
-Do vars.$cols.$add('refusedOther',kInteger,k32bitint)
-Do vars.$cols.$add('tagRefused',kInteger,k32bitint)
+Do vars.$cols.$add('lines',kInteger,k32bitint)
+Do vars.$cols.$add('refused',kInteger,k32bitint)
 Do vars.$cols.$add('unreached',kInteger,k32bitint)
+Do vars.$cols.$add('e0',kInteger,k32bitint) ## rows in the error list before pass 1
+Do vars.$cols.$add('rows25208',kInteger,k32bitint)
+Do vars.$cols.$add('both',kInteger,k32bitint) ## 23470 rows whose line is refused somewhere
+Do vars.$cols.$add('exponly',kInteger,k32bitint) ## 23470 rows whose line is refused nowhere
+Do vars.$cols.$add('refonly',kInteger,k32bitint) ## refused lines no 23470 row names
+Do vars.$cols.$add('ambig',kInteger,k32bitint) ## 23470 rows whose text stands in more than one place
+Do vars.$cols.$add('trimonly',kInteger,k32bitint) ## 23470 rows found only by the trimmed match
+Do vars.$cols.$add('other',kInteger,k32bitint) ## export rows with another code than 23470
+Do vars.$cols.$add('outBoth',kCharacter,kSimplechar,100000000)
+Do vars.$cols.$add('outExp',kCharacter,kSimplechar,100000000)
 Do vars.$cols.$add('missing',kCharacter,kSimplechar,100000000) ## ,Lib1,Lib2, - the libraries of missing superclasses
+Do vars.$cols.$add('supcls',kCharacter,kSimplechar,100000000) ## ,Class1,Class2, - the classes whose superclass is missing
+Do vars.$cols.$add('tree',kCharacter,kSimplechar,100000000) ## the folder json_before/, with its separator
+Do vars.$cols.$add('meth',kCharacter,kSimplechar,255)
+Calculate vars.supcls as ','
+Do vars.$cols.$add('fix',kBoolean)
+Do vars.$cols.$add('tag',kCharacter,kSimplechar,100)
+Do vars.$cols.$add('saved',kCharacter,kSimplechar,100000000) ## ,Class1,Class2, - classes with a new tag
+Do vars.$cols.$add('block',kCharacter,kSimplechar,100000000) ## why fix does not write; empty = it may
+Do vars.$cols.$add('e1',kInteger,k32bitint) ## rows in the error list after pass 1
+Do vars.$cols.$add('ext',kInteger,k32bitint) ## export rows 23431
+Do vars.$cols.$add('vals',kInteger,k32bitint) ## refused lines holding .$vals.
+Do vars.$cols.$add('tagsBefore',kInteger,k32bitint)
+Do vars.$cols.$add('tagged',kInteger,k32bitint)
+Do vars.$cols.$add('tagRefused',kInteger,k32bitint)
+Do vars.$cols.$add('refused2',kInteger,k32bitint)
+Do vars.$cols.$add('lines2',kInteger,k32bitint)
+Do vars.$cols.$add('tagsDisk',kInteger,k32bitint)
+Do vars.$cols.$add('incomplete',kInteger,k32bitint) ## classes of the last tree checked without folder or class.json (system classes without folder left out)
+Do vars.$cols.$add('tabs',kInteger,k32bitint) ## tab strips removed
+Calculate vars.fix as low(name3)='fix'
+Calculate vars.tag as con(' #','# @JSONFIX') ## built so no double hash stands in a literal of this script
+Calculate vars.saved as ','
+Calculate vars.block as ''
+Calculate vars.e1 as 0
+Calculate vars.ext as 0
+Calculate vars.vals as 0
+Calculate vars.tagsBefore as 0
+Calculate vars.tagged as 0
+Calculate vars.tagRefused as 0
+Calculate vars.refused2 as 0
+Calculate vars.lines2 as 0
+Calculate vars.tagsDisk as 0
+Calculate vars.incomplete as 0
+Calculate vars.tabs as 0
+If not(vars.fix)&(low(name3)<>'look')
+   Calculate result as con(result,'[choose  ]   mode ''',name3,''' - use look or fix in the ADAPT HERE line. Nothing done.',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[choose  ]   mode ',pick(vars.fix,'look - nothing is written','fix - refused lines are commented in the copy'),kCr)
 Calculate vars.classes as 0
 Calculate vars.methods as 0
-Calculate vars.lines1 as 0
-Calculate vars.lines2 as 0
-Calculate vars.tagsBefore as 0
-Calculate vars.tagsDisk as 0
-Calculate vars.refusedVar as 0
-Calculate vars.refusedOther as 0
-Calculate vars.tagRefused as 0
+Calculate vars.lines as 0
+Calculate vars.refused as 0
 Calculate vars.unreached as 0
+Calculate vars.e0 as 0
+Calculate vars.rows25208 as 0
+Calculate vars.both as 0
+Calculate vars.exponly as 0
+Calculate vars.refonly as 0
+Calculate vars.ambig as 0
+Calculate vars.trimonly as 0
+Calculate vars.other as 0
+Calculate vars.outBoth as ''
+Calculate vars.outExp as ''
 Calculate vars.missing as ','
-Calculate vars.tag as con(' #','# @JSONFIX') ## built so no double hash stands in a literal of this script
 
 # ====== CHOOSE — the library must be open, and may not be one of the Executor's own
 Set reference ref3 to $root.$libs.$findname(name2)
@@ -106,7 +134,7 @@ If flag1
    Calculate name2 as ref3.$name
    Calculate flag2 as (low(name2)='executor')|(low(name2)='execscratch')|(low(left(name2,11))='execbackup_')|(low(right(name2,8))='_jsonfix')
    If flag2
-      Calculate result as con(result,'[choose  ]   ',name2,' is one of the Executor''s own libraries, or a jsonfix copy - not fixed. Nothing done.',kCr)
+      Calculate result as con(result,'[choose  ]   ',name2,' is one of the Executor''s own libraries, or a jsonfix copy - not measured. Nothing done.',kCr)
       Quit method result
    End If
 Else
@@ -128,10 +156,13 @@ Else
    Quit method result
 End If
 Calculate result as con(result,'[choose  ]   ',name2,', file ',ref3.$pathname,kCr)
+If isclear(ref4)
+   Calculate result as con(result,'[choose  ]   the error list of the Executor was not found - nothing done',kCr)
+   Quit method result
+End If
 
-# ====== SUPERCLASSES — every Lib.Class superclass must lie in an open library
+# ====== SUPERCLASSES — every Lib.Class superclass must lie in an open library, else stop
 Calculate count as 0
-Calculate text as ''
 Set reference classRef to ref3.$classes.$first()
 While not(isclear(classRef))
    Calculate n as classRef.$classtype*1
@@ -144,9 +175,7 @@ While not(isclear(classRef))
       If isclear($root.$libs.$findname(name))
          Calculate count as count+1
          Calculate result as con(result,'[super   ]   ',classRef.$name,': superclass ',text2,' - library ',name,' is NOT open',kCr)
-         If len(text)=0
-            Calculate text as name
-         End If
+         Calculate vars.supcls as con(vars.supcls,classRef.$name,',')
          If pos(con(',',low(name),','),low(vars.missing))=0
             Calculate vars.missing as con(vars.missing,name,',')
          End If
@@ -155,13 +184,11 @@ While not(isclear(classRef))
    Set reference classRef to ref3.$classes.$next(classRef)
 End While
 If count>0
-   No/Yes message jsonfix (Icon) {[count] class(es) have a superclass in a library that is not open, the first: [text].////No: stop, and open it first.//Yes: a map of dependencies - every line that needs it is tagged; no export (Omnis writes nothing then, 23452).}
-   If flag true
-      Calculate result as con(result,'[super   ]   ',count,' superclass(es) in a library that is not open - a MAP OF DEPENDENCIES, as answered; no export will be tried',kCr)
-   Else
-      Calculate result as con(result,'[super   ]   ',count,' superclass(es) in a library that is not open - stopped, as answered. Nothing done.',kCr)
+   If vars.fix
+      Calculate result as con(result,'[super   ]   ',count,' superclass(es) in a library that is not open: ',mid(vars.missing,2,len(vars.missing)-2),' - fix needs every one: open it, or run look. Nothing done.',kCr)
       Quit method result
    End If
+   Calculate result as con(result,'[super   ]   ',count,' superclass(es) in a library that is not open: ',mid(vars.missing,2,len(vars.missing)-2),' - cut in the copy before the export',kCr)
 Else
    Calculate result as con(result,'[super   ]   every Lib.Class superclass lies in an open library',kCr)
 End If
@@ -199,29 +226,213 @@ Begin reversible block
    Calculate $root.$prefs.$alloweditifnotcheckedout as kTrue ## a class of a VCS library not checked out must not pass as refused (cookbook A8.12b)
 End reversible block
 
+# ====== CUT — in the COPY, the superclass of every class whose superclass library is not open is set empty
+Calculate count as 0
+Calculate count2 as 0
+Set reference classRef to ref2.$classes.$first()
+While not(isclear(classRef))
+   If pos(con(',',classRef.$name,','),vars.supcls)>0
+      Calculate count as count+1
+      Calculate text2 as classRef.$superclass
+      Do classRef.$superclass.$assign('') Returns flag1
+      Calculate text3 as classRef.$superclass
+      Calculate count2 as count2+(len(text3)=0)
+      Calculate result as con(result,'[cut     ]   ',classRef.$name,': superclass ',text2,' - $assign answered ',pick(flag1,'NO','YES'),', reads now ',pick(len(text3)>0,'empty',con('''',text3,'''')),kCr)
+   End If
+   Set reference classRef to ref2.$classes.$next(classRef)
+End While
+If count>0
+   Calculate result as con(result,'[cut     ]   ',count2,' of ',count,' superclass(es) empty in the copy; the library itself is untouched',kCr)
+End If
+
+# ====== TABSTRIP — in the COPY, every tab strip of a window is removed: in 10.22 it stops the export of its class (lore 11.5)
+Calculate count as 0 ## removed
+Calculate count2 as 0 ## left after the removal
+Set reference classRef to ref2.$classes.$first()
+While not(isclear(classRef))
+   If classRef.$classtype*1=kWindow*1
+      Do tools.$collectObjects(classRef.$ref,list3) Returns n
+      Calculate count3 as 0 ## removed in this class
+      For n from list3.$linecount to 0 step -1 ## bottom up, each container's direct children: row 0 is the class itself
+         Calculate flag2 as n=0
+         If not(flag2)
+            Calculate flag2 as not(list3.[n].isBkgnd) ## a background object has no $objs
+         End If
+         If flag2
+            If n=0
+               Set reference objRef2 to classRef
+               Calculate text3 as ''
+            Else
+               Set reference objRef2 to list3.[n].objRef().$ref
+               Calculate text3 as con(list3.[n].objPath,'.')
+            End If
+            Set reference objRef to objRef2.$objs.$first()
+            While not(isclear(objRef))
+               Set reference objRef3 to objRef2.$objs.$next(objRef) ## read before a removal
+               If objRef.$objtype=kTabStrip
+                  Calculate n2 as 0 ## lines of its methods
+                  Calculate n3 as 0 ## its methods
+                  Set reference methodRef to objRef.$methods.$first()
+                  While not(isclear(methodRef))
+                     Calculate n3 as n3+1
+                     Calculate n2 as n2+methodRef.$methodlines.$count
+                     Set reference methodRef to objRef.$methods.$next(methodRef)
+                  End While
+                  Calculate text2 as con(text3,objRef.$name)
+                  Do objRef2.$objs.$remove(objRef)
+                  Calculate count3 as count3+1
+                  Calculate result as con(result,'[tabstrip]   ',classRef.$name,' / ',text2,': removed in the copy; its ',n3,' method(s), ',n2,' line(s) are not in the tree and not walked',kCr)
+               End If
+               Set reference objRef to objRef3
+            End While
+         End If
+      End For
+      If count3>0
+         Calculate count as count+count3
+         Do tools.$collectObjects(classRef.$ref,list3) Returns n
+         For n from 1 to list3.$linecount step 1
+            If not(list3.[n].isBkgnd)
+               Set reference objRef to list3.[n].objRef().$ref
+               Calculate count2 as count2+(objRef.$objtype=kTabStrip)
+            End If
+         End For
+         If vars.fix&(pos(con(',',classRef.$name,','),vars.saved)=0)
+            Calculate vars.saved as con(vars.saved,classRef.$name,',') ## saved before pass 3, or the file would bring the tab strip back
+         End If
+      End If
+   End If
+   Set reference classRef to ref2.$classes.$next(classRef)
+End While
+Calculate vars.tabs as count
+If count>0
+   Calculate result as con(result,'[tabstrip]   ',count,' tab strip(s) removed in the copy, ',count2,' found again after the removal',kCr)
+End If
+
 Do list2.$define()
+Do list2.$cols.$add('kind',kCharacter,kSimplechar,20) ## 'export' a row of the export, 'ok' taken, 'ref' refused, 'unreached'
 Do list2.$cols.$add('cls',kCharacter,kSimplechar,255)
 Do list2.$cols.$add('path',kCharacter,kSimplechar,100000000)
 Do list2.$cols.$add('lno',kInteger,k32bitint)
-Do list2.$cols.$add('txt',kCharacter,kSimplechar,100000000)
-Do list2.$cols.$add('kind',kCharacter,kSimplechar,20) ## '' sound, 'var' refused with #???, 'other' refused without
-Do list2.$cols.$add('taken',kBoolean) ## the tagged comment was taken
+Do list2.$cols.$add('txt',kCharacter,kSimplechar,100000000) ## the line; for a 23470 row the line it quotes
+Do list2.$cols.$add('trm',kCharacter,kSimplechar,100000000) ## txt trimmed: spaces, tabs, CR, LF
+Do list2.$cols.$add('code',kCharacter,kSimplechar,20)
+Do list2.$cols.$add('cause',kCharacter,kSimplechar,100000000) ## refused: the 25208 text; export: the whole error text
+Do list2.$cols.$add('hit',kInteger,k32bitint) ## refused: 0 named by no 23470 row, 1 exact, 2 trimmed only
+Do list2.$cols.$add('pcls',kCharacter,kSimplechar,255) ## a 23470 row: the class of the first place found
+Do list2.$cols.$add('ppath',kCharacter,kSimplechar,100000000) ## ... its method path
+Do list2.$cols.$add('plno',kInteger,k32bitint) ## ... its line number
 
-# Pass 1 walks the copy in memory and fixes it. Pass 2 walks the copy read back from disk and only counts.
-For n3 from 1 to 2 step 1
+# ====== EXPORT — the UNTOUCHED copy, into json_before/
+Calculate vars.tree as con(vars.folder,'json_before',sys(9))
+Do FileOps.$createdir(vars.tree,kTrue)
+Do list3.$define()
+Do list.$define()
+# the folder WITHOUT its trailing separator: on Windows a trailing \ fails with 23455 (lore 11.5)
+Do $root.$exportjson(ref2,mid(vars.tree,1,len(vars.tree)-1),list3,list) Returns flag1
+Calculate result as con(result,'[export  ]   ',vars.tree,' ok ',pick(flag1,'NO','YES'),', ',list3.$linecount,' error row(s), ',list.$linecount,' warning(s)',kCr)
+For n from 1 to list.$linecount step 1
+   Calculate result as con(result,'[warning ]   ',list.[n].C1,' ',list.[n].C2,' ',list.[n].C3,kCr)
+End For
+For n from 1 to list3.$linecount step 1
+   Calculate text2 as list3.[n].errortext
+   Calculate name3 as con(list3.[n].errorcode)
+   Calculate text as ''
+   If name3='23470'
+      Calculate n2 as pos('the same text: ',text2)
+      If n2>0
+         Calculate text as mid(text2,n2+15,len(text2))
+      End If
+   Else
+      Calculate vars.other as vars.other+1
+      Calculate vars.ext as vars.ext+(name3='23431')
+      Calculate result as con(result,'[export  ]   ',list3.[n].c1,' ',name3,' ',text2,kCr)
+   End If
+   Calculate text3 as replaceall(replaceall(text,chr(13),''),chr(10),'')
+   Calculate text3 as trim(trim(text3,kTrue,kTrue,kTab),kTrue,kTrue,kSp)
+   Do list2.$add('export',con(list3.[n].c1),'',n,text,text3,name3,text2,0,'','',0)
+End For
+
+# ====== TREE — what the export wrote: the entries at the top, library.json, a folder for every class
+Do FileOps.$filelist(kFileOpsIncludeFiles,mid(vars.tree,1,len(vars.tree)-1),kFileOpsInfoName) Returns list
+Calculate count as list.$linecount
+Do FileOps.$filelist(kFileOpsIncludeDirectories,mid(vars.tree,1,len(vars.tree)-1),kFileOpsInfoName) Returns list
+Calculate result as con(result,'[tree    ]   ',count,' file(s) and ',list.$linecount,' folder(s) at the top of json_before/; library.json ',pick(FileOps.$doesfileexist(con(vars.tree,'library.json')),'NOT written','written'),kCr)
+Calculate count as 0 ## classes
+Calculate count2 as 0 ## of these, without their folder in the tree
+Calculate count3 as 0 ## with their folder, but no class.json
+Calculate vars.incomplete as 0
+Calculate text as ''
+Set reference classRef to ref2.$classes.$first()
+While not(isclear(classRef))
+   Calculate count as count+1
+   # the path in the tree: the class folders above it, read through $parentfolder (lore 5: empty or 0 at the top, else the folder's ident)
+   Calculate text2 as classRef.$name
+   Calculate n2 as classRef.$parentfolder
+   Calculate n3 as 0
+   While (n2>0)&(n3<20)
+      Calculate n3 as n3+1
+      Set reference classRef2 to ref2.$classes.$findident(n2)
+      If isclear(classRef2)
+         Calculate n2 as 0
+      Else
+         Calculate text2 as con(classRef2.$name,sys(9),text2)
+         Calculate n2 as classRef2.$parentfolder
+      End If
+   End While
+   If not(FileOps.$doesfileexist(con(vars.tree,text2,sys(9))))
+      Calculate count2 as count2+1
+      Calculate vars.incomplete as vars.incomplete+(classRef.$classtype*1<>kSystemtable*1)
+      Calculate text as con(text,' ',text2,' (no folder)',pick(pos(con(',',classRef.$name,','),vars.supcls)>0,'',' (superclass missing)'))
+   Else If not(FileOps.$doesfileexist(con(vars.tree,text2,sys(9),'class.json')))
+      Calculate count3 as count3+1
+      Calculate vars.incomplete as vars.incomplete+1
+      Calculate text as con(text,' ',text2,' (no class.json)',pick(pos(con(',',classRef.$name,','),vars.supcls)>0,'',' (superclass missing)'))
+   End If
+   Set reference classRef to ref2.$classes.$next(classRef)
+End While
+Calculate result as con(result,'[tree    ]   ',count,' class(es), ',count-count2-count3,' complete (folder and class.json); without folder ',count2,', folder without class.json ',count3,pick(count2+count3>0,'',':'),text,kCr)
+
+# ====== WALK — pass 1 every line assigned to itself, a refused one recorded; fix: pass 2 comments, pass 3 counts from disk
+Calculate vars.e0 as ref4.$linecount
+For n3 from 1 to 3 step 1
    If n3=2
-      # save every class that carries a new tag, close, open again from disk
-      Calculate vars.saved as ','
-      For list2.$line from 1 to list2.$linecount step 1
-         If list2.taken&(pos(con(',',list2.cls,','),vars.saved)=0)
-            Save class [con(name,'.',list2.cls)]
-            Calculate vars.saved as con(vars.saved,list2.cls,',')
+      Calculate vars.e1 as ref4.$linecount
+      Calculate result as con(result,'[walk    ]   ',vars.classes,' class(es) with methods, ',vars.methods,' method(s), ',vars.lines,' line(s); refused ',vars.refused,'; methods NOT reached ',vars.unreached,'; ',vars.tagsBefore,' line(s) carried the tag already',kCr)
+      For n from 1 to list2.$linecount step 1
+         If list2.[n].kind='ref'
+            Calculate vars.vals as vars.vals+(pos('.$vals.',list2.[n].txt)>0)
          End If
       End For
+      If not(vars.fix)
+         Break to end of loop
+      End If
+      If vars.ext>0
+         Calculate vars.block as con(vars.block,' ',vars.ext,' row(s) 23431 (a library not open);')
+      End If
+      If vars.vals>0
+         Calculate vars.block as con(vars.block,' ',vars.vals,' refused line(s) hold .$vals. (a constant by number);')
+      End If
+      If vars.unreached>0
+         Calculate vars.block as con(vars.block,' ',vars.unreached,' method(s) not reached;')
+      End If
+      If len(vars.block)>0
+         Calculate result as con(result,'[fix     ]   NOT written:',vars.block,' open the libraries and run again - a comment would keep what is read now',kCr)
+         Break to end of loop
+      End If
+   End If
+   If n3=3
+      # save every class that carries a new tag, close, open again from disk
+      Calculate text3 as mid(vars.saved,2,len(vars.saved))
+      Calculate count as 0
+      While pos(',',text3)>0
+         Save class [con(name,'.',mid(text3,1,pos(',',text3)-1))]
+         Calculate count as count+1
+         Calculate text3 as mid(text3,pos(',',text3)+1,len(text3))
+      End While
       Close library [name]
-      Open library (Do not close others,Do not open startup task) [name3],[name]
+      Open library (Do not close others,Do not open startup task) [con(vars.folder,mid(ref3.$pathname,rpos(sys(9),ref3.$pathname)+1,len(ref3.$pathname)))],[name]
       Set reference ref2 to $root.$libs.$findname(name)
-      Calculate result as con(result,'[verify  ]   saved ',len(vars.saved)-len(replaceall(vars.saved,',',''))-1,' class(es); copy opened again from disk ',pick(isclear(ref2),'- ok','- FAILED, nothing verified'),kCr)
+      Calculate result as con(result,'[fix     ]   pass 2: ',vars.tagged,' line(s) commented, the comment refused for ',vars.tagRefused,', refused again ',vars.refused2,' (pass 1: ',vars.refused,'); saved ',count,' class(es); copy opened again from disk ',pick(isclear(ref2),'- ok','- FAILED, nothing verified'),kCr)
    End If
    Set reference classRef to ref2.$classes.$first()
    While not(isclear(classRef))
@@ -305,7 +516,7 @@ For n3 from 1 to 2 step 1
          End If
          If isclear(methodRef)&(n3=1)
             Calculate vars.unreached as vars.unreached+1
-            Do list2.$add(text,list.[n].path,0,'','unreached',kFalse)
+            Do list2.$add('unreached',text,list.[n].path,0,'','','','',0,'','',0)
          End If
          Calculate n2 as 0
          Set reference ref to methodRef.$methodlines.$first()
@@ -313,20 +524,23 @@ For n3 from 1 to 2 step 1
             Calculate n2 as n2+1
             Calculate text2 as ref.$text
             If n3=1
-               Calculate vars.lines1 as vars.lines1+1
+               Calculate vars.lines as vars.lines+1
                Calculate vars.tagsBefore as vars.tagsBefore+(pos(vars.tag,text2)>0)
+               Calculate text3 as replaceall(replaceall(text2,chr(13),''),chr(10),'')
+               Calculate text3 as trim(trim(text3,kTrue,kTrue,kTab),kTrue,kTrue,kSp)
                Do ref.$text.$assign(text2) Returns flag1
-               If flag1
-                  Do list2.$add(text,list.[n].path,n2,text2,'',kFalse)
-               Else
+               Do list2.$add(pick(flag1,'ref','ok'),text,list.[n].path,n2,text2,text3,'','',0,'','',0)
+               Calculate vars.refused as vars.refused+not(flag1)
+            Else If n3=2
+               Do ref.$text.$assign(text2) Returns flag1
+               If not(flag1)
+                  Calculate vars.refused2 as vars.refused2+1
                   Do ref.$text.$assign(con('# ',text2,vars.tag)) Returns flag2
-                  Do list2.$add(text,list.[n].path,n2,text2,pick(pos('#???',text2)>0,'other','var'),flag2)
-                  If pos('#???',text2)>0
-                     Calculate vars.refusedVar as vars.refusedVar+1
-                  Else
-                     Calculate vars.refusedOther as vars.refusedOther+1
-                  End If
+                  Calculate vars.tagged as vars.tagged+flag2
                   Calculate vars.tagRefused as vars.tagRefused+not(flag2)
+                  If flag2&(pos(con(',',text,','),vars.saved)=0)
+                     Calculate vars.saved as con(vars.saved,text,',')
+                  End If
                End If
             Else
                Calculate vars.lines2 as vars.lines2+1
@@ -337,123 +551,241 @@ For n3 from 1 to 2 step 1
       End For
       Set reference classRef to ref2.$classes.$next(classRef)
    End While
-   If n3=1
-      Calculate result as con(result,'[walk    ]   ',vars.classes,' class(es) with methods, ',vars.methods,' method(s), ',vars.lines1,' line(s); ',vars.tagsBefore,' line(s) carried the tag already',kCr)
-      Calculate result as con(result,'[walk    ]   refused: ',vars.refusedVar,' with #??? in the text, ',vars.refusedOther,' without; the comment was refused for ',vars.tagRefused,'; methods NOT reached: ',vars.unreached,kCr)
+End For
+If vars.fix&(len(vars.block)=0)
+   Calculate result as con(result,'[fix     ]   from disk: ',vars.lines2,' line(s) (pass 1: ',vars.lines,'), ',vars.tagsDisk,' carry the tag, expected ',vars.tagsBefore+vars.tagged,' (',vars.tagsBefore,' before + ',vars.tagged,' new)',kCr)
+End If
+
+# ====== CAUSES — the 25208 rows written during the walk, paired in order with the refused lines
+Calculate list3 as ref4
+For n from vars.e0+1 to vars.e1 step 1
+   Calculate vars.rows25208 as vars.rows25208+(list3.[n].errcode='25208')
+End For
+Calculate flag3 as vars.rows25208=vars.refused
+Calculate result as con(result,'[causes  ]   ',vars.rows25208,' row(s) 25208 for ',vars.refused,' refused line(s) - ',pick(flag3,'NOT equal: no causes are paired','equal: paired in order'),'; ',vars.e1-vars.e0,' error row(s) in all during pass 1',kCr)
+If flag3
+   Calculate n2 as 1
+   For n from vars.e0+1 to vars.e1 step 1
+      If list3.[n].errcode='25208'
+         While list2.[n2].kind<>'ref'
+            Calculate n2 as n2+1
+         End While
+         Calculate list2.[n2].cause as list3.[n].errtext
+         Calculate n2 as n2+1
+      End If
+   End For
+End If
+
+# ====== MATCH — each 23470 row against every walked line
+For n from 1 to list2.$linecount step 1
+   If (list2.[n].kind='export')&(list2.[n].code='23470')
+      Calculate text2 as list2.[n].txt
+      Calculate text3 as list2.[n].trm
+      Calculate count as 0 ## refused lines holding it
+      Calculate count2 as 0 ## taken lines holding it
+      Calculate count3 as 0 ## of these, found only by the trimmed match
+      Calculate text as ''
+      For n2 from 1 to list2.$linecount step 1
+         If (list2.[n2].kind='ref')|(list2.[n2].kind='ok')
+            Calculate flag1 as list2.[n2].txt=text2
+            Calculate flag2 as flag1
+            If not(flag2)&(len(text3)>0)
+               Calculate flag2 as list2.[n2].trm=text3
+            End If
+            If flag2
+               Calculate count3 as count3+not(flag1)
+               If list2.[n2].kind='ref'
+                  Calculate count as count+1
+                  If list2.[n2].hit<>1
+                     Calculate list2.[n2].hit as pick(flag1,2,1)
+                  End If
+               Else
+                  Calculate count2 as count2+1
+               End If
+               If count+count2=1
+                  Calculate list2.[n].pcls as list2.[n2].cls
+                  Calculate list2.[n].ppath as list2.[n2].path
+                  Calculate list2.[n].plno as list2.[n2].lno
+               End If
+               If count+count2<=5
+                  Calculate text as con(text,'             at ',list2.[n2].cls,' / ',list2.[n2].path,' / line ',list2.[n2].lno,pick(list2.[n2].kind='ref',' (taken)',' (REFUSED)'),pick(flag1,' (trimmed match)',''),kCr)
+               End If
+            End If
+         End If
+      End For
+      Calculate vars.ambig as vars.ambig+(count+count2>1)
+      Calculate vars.trimonly as vars.trimonly+((count3>0)&(count3=count+count2))
+      Calculate name3 as con(count,' refused, ',count2,' taken place(s)',pick(count+count2>5,'',' - the first 5 shown'),pick(count+count2>1,'',' - AMBIGUOUS'),kCr)
+      If count>0
+         Calculate vars.both as vars.both+1
+         Calculate vars.outBoth as con(vars.outBoth,'[both    ]   ',text2,kCr,text,'             ',name3)
+      Else
+         Calculate vars.exponly as vars.exponly+1
+         Calculate vars.outExp as con(vars.outExp,'[exponly ]   ',text2,kCr,text,'             ',pick(count2>0,con('the line was not found among the lines walked',kCr),name3))
+      End If
    End If
 End For
 
-# ====== the protocol: methods not reached, then the refused lines in groups
-Calculate count3 as 0 ## tags taken
-For list2.$line from 1 to list2.$linecount step 1
-   If (list2.kind='var')|(list2.kind='other')
-      Calculate count3 as count3+list2.taken
-   End If
-   If list2.kind='unreached'
-      Calculate result as con(result,'[unreach ]   ',list2.cls,' / ',list2.path,' - its lines were not walked',kCr)
+# ====== the protocol, in groups
+For n from 1 to list2.$linecount step 1
+   If list2.[n].kind='unreached'
+      Calculate result as con(result,'[unreach ]   ',list2.[n].cls,' / ',list2.[n].path,' - its lines were not walked',kCr)
    End If
 End For
-# one group per library of a missing superclass: the refused lines that name it
-Calculate text3 as mid(vars.missing,2,len(vars.missing))
-While pos(',',text3)>0
-   Calculate name3 as mid(text3,1,pos(',',text3)-1)
-   Calculate text3 as mid(text3,pos(',',text3)+1,len(text3))
-   Calculate count as 0
-   For list2.$line from 1 to list2.$linecount step 1
-      If ((list2.kind='var')|(list2.kind='other'))&(pos(low(con(name3,'.')),low(list2.txt))>0)
-         Calculate count as count+1
-         Calculate result as con(result,'[needs   ]   ',name3,' / ',list2.cls,' / ',list2.path,' / line ',list2.lno,pick(list2.taken,'  COMMENT REFUSED:  ','  '),list2.txt,kCr)
-         Calculate list2.kind as 'lib'
+Calculate result as con(result,vars.outBoth,vars.outExp)
+For n from 1 to list2.$linecount step 1
+   If (list2.[n].kind='ref')&(list2.[n].hit=0)
+      Calculate vars.refonly as vars.refonly+1
+      Calculate result as con(result,'[refonly ]   ',list2.[n].cls,' / ',list2.[n].path,' / line ',list2.[n].lno,pick(pos(con(',',list2.[n].cls,','),vars.supcls)>0,'',' (superclass missing)'),'  ',list2.[n].txt,kCr)
+      If len(list2.[n].cause)>0
+         Calculate result as con(result,'             cause: ',list2.[n].cause,kCr)
       End If
-   End For
-   Calculate result as con(result,'[needs   ]   ',name3,': ',count,' refused line(s) name it; lines using variables inherited from its classes are in the groups below',kCr)
-End While
-For list2.$line from 1 to list2.$linecount step 1
-   If list2.kind='var'
-      Calculate result as con(result,'[#???    ]   ',list2.cls,' / ',list2.path,' / line ',list2.lno,pick(list2.taken,'  COMMENT REFUSED:  ','  '),list2.txt,kCr)
    End If
 End For
-For list2.$line from 1 to list2.$linecount step 1
-   If list2.kind='other'
-      Calculate result as con(result,'[refused ]   ',list2.cls,' / ',list2.path,' / line ',list2.lno,pick(list2.taken,'  COMMENT REFUSED:  ','  '),list2.txt,kCr)
-      # a hint: the word before .$classes, when it is no open library
-      Calculate text2 as list2.txt
-      Calculate n as pos('.$classes',text2)
-      If n>1
-         Calculate n2 as n-1
-         While n2>0
-            If pos(low(mid(text2,n2,1)),'abcdefghijklmnopqrstuvwxyz0123456789_')>0
-               Calculate n2 as n2-1
-            Else
-               Break to end of loop
-            End If
-         End While
-         Calculate name3 as mid(text2,n2+1,n-n2-1)
-         If len(name3)>0
-            If n2>0
-               Calculate flag1 as mid(text2,n2,1)<>'$'
-            Else
-               Calculate flag1 as kTrue
-            End If
-            If flag1&isclear($root.$libs.$findname(name3))
-               Calculate result as con(result,'             ''',name3,'.$classes'': ',name3,' is no open library - open it, if it is one',kCr)
-            End If
+For n from 1 to list2.$linecount step 1
+   If (list2.[n].kind='ref')&(list2.[n].hit>0)&(len(list2.[n].cause)>0)
+      Calculate result as con(result,'[cause   ]   both: ',list2.[n].cls,' / ',list2.[n].path,' / line ',list2.[n].lno,'  ',list2.[n].cause,kCr)
+   End If
+End For
+
+For n from 1 to list2.$linecount step 1
+   If (list2.[n].kind='ref')&(pos('.$vals.',list2.[n].txt)>0)
+      Calculate result as con(result,'[vals    ]   ',list2.[n].cls,' / ',list2.[n].path,' / line ',list2.[n].lno,': a constant shown by number - is its library open?',kCr)
+   End If
+End For
+
+# ====== DISK — the line of each 23470 row, looked up in the method file the export wrote (first place found)
+# The tree lays a class method as <class>/<method>.omh and an object's method as <class>/objs/<object>/<method>.omh,
+# objects flat by name (as in every Executor export); a nameless or nested object may lie elsewhere: then 'no file'.
+For n from 1 to list2.$linecount step 1
+   If (list2.[n].kind='export')&(list2.[n].code='23470')&(len(list2.[n].pcls)>0)
+      Set reference classRef to ref2.$classes.$findname(list2.[n].pcls)
+      Calculate text2 as list2.[n].pcls
+      Calculate n2 as 0
+      If not(isclear(classRef))
+         Calculate n2 as classRef.$parentfolder
+      End If
+      Calculate n3 as 0
+      While (n2>0)&(n3<20)
+         Calculate n3 as n3+1
+         Set reference classRef2 to ref2.$classes.$findident(n2)
+         If isclear(classRef2)
+            Calculate n2 as 0
+         Else
+            Calculate text2 as con(classRef2.$name,sys(9),text2)
+            Calculate n2 as classRef2.$parentfolder
+         End If
+      End While
+      Calculate text as list2.[n].ppath
+      If pos('.',text)=0
+         Calculate name3 as con(vars.tree,text2,sys(9),text,'.omh')
+      Else
+         Calculate vars.meth as mid(text,rpos('.',text)+1,len(text))
+         Calculate text as mid(text,1,rpos('.',text)-1)
+         Calculate text as mid(text,rpos('.',text)+1,len(text))
+         Calculate name3 as con(vars.tree,text2,sys(9),'objs',sys(9),text,sys(9),vars.meth,'.omh')
+      End If
+      Calculate text as con('[disk    ]   ',list2.[n].pcls,' / ',list2.[n].ppath,' / line ',list2.[n].plno,': ')
+      If not(FileOps.$doesfileexist(name3))
+         Calculate result as con(result,text,'no file ',name3,kCr)
+      Else
+         Calculate text3 as ''
+         Do files.$openfile(name3,kTrue) Returns flag2
+         If flag2
+            Do files.$readcharacter(kUniTypeUTF8,text3,0,0,kTrue) Returns flag2
+            Do files.$closefile()
+         End If
+         Calculate n2 as 0
+         If len(list2.[n].trm)>0
+            Calculate n2 as pos(list2.[n].trm,text3)
+         End If
+         If n2=0
+            Calculate result as con(result,text,'the file (',len(text3),' characters) does NOT hold the line',kCr)
+         Else
+            # the whole line of the file around the find, to see whether the export marked it
+            Calculate n3 as n2
+            While (n3>1)&(mid(text3,n3-1,1)<>chr(13))&(mid(text3,n3-1,1)<>chr(10))
+               Calculate n3 as n3-1
+            End While
+            Calculate count as n2
+            While (count<=len(text3))&(mid(text3,count,1)<>chr(13))&(mid(text3,count,1)<>chr(10))
+               Calculate count as count+1
+            End While
+            Calculate result as con(result,text,'in the file as: ',trim(trim(mid(text3,n3,count-n3),kTrue,kTrue,kTab),kTrue,kTrue,kSp),kCr)
          End If
       End If
    End If
 End For
-Calculate result as con(result,'[verify  ]   from disk: ',vars.lines2,' line(s) (pass 1: ',vars.lines1,'), ',vars.tagsDisk,' carry the tag, expected ',vars.tagsBefore+count3,' (',vars.tagsBefore,' before + ',count3,' new)',kCr)
-Calculate flag3 as (vars.lines2=vars.lines1)&(vars.tagsDisk=vars.tagsBefore+count3)&(vars.tagRefused=0)&(vars.unreached=0)
 
-# ====== EXPORT — the copy as read back from disk, into json/
-Calculate text3 as con(vars.folder,'json',sys(9))
-Do FileOps.$createdir(text3,kTrue)
-Calculate flag1 as kFalse
-Do list3.$define()
-Do list.$define()
-Calculate flag2 as len(vars.missing)>1 ## a superclass library is missing: Omnis would write nothing (23452, lore 11.5)
-If flag2
-   Calculate result as con(result,'[export  ]   NOT tried: a superclass library is missing, and Omnis writes nothing then (23452). The tags in the copy are the map.',kCr)
-Else If not(isclear(ref2))
-   # the folder WITHOUT its trailing separator: on Windows a trailing \ fails with 23455 (lore 11.5)
+# ====== EXPORT AFTER — fix only: the copy as read back from disk, into json/
+Calculate flag3 as kFalse
+If vars.fix&(len(vars.block)=0)&not(isclear(ref2))
+   Calculate text3 as con(vars.folder,'json',sys(9))
+   Do FileOps.$createdir(text3,kTrue)
+   Do list3.$define()
+   Do list.$define()
    Do $root.$exportjson(ref2,mid(text3,1,len(text3)-1),list3,list) Returns flag1
-   Calculate result as con(result,'[export  ]   ',text3,' ok ',pick(flag1,'NO','YES'),', ',list3.$linecount,' error row(s), ',list.$linecount,' warning(s); the tree was ',pick(FileOps.$doesfileexist(con(text3,'library.json')),'NOT written (no library.json)','written'),kCr)
-   For n from 1 to list.$linecount step 1
-      Calculate result as con(result,'[warning ]   ',list.[n].C1,' ',list.[n].C2,' ',list.[n].C3,kCr)
+   Calculate count as 0
+   For n from 1 to list3.$linecount step 1
+      Calculate count as count+(con(list3.[n].errorcode)='23470')
+      Calculate result as con(result,'[after   ]   ',list3.[n].c1,' ',list3.[n].errorcode,' ',list3.[n].errortext,kCr)
    End For
-End If
-For n from 1 to list3.$linecount step 1
-   Calculate text2 as list3.[n].errortext
-   Calculate result as con(result,'[export  ]   ',list3.[n].c1,' ',list3.[n].errorcode,' ',text2,kCr)
-   If list3.[n].errorcode=23470
-      # the export quotes the line as stored: look it up among the lines walked in pass 1
-      Calculate n2 as pos('the same text: ',text2)
-      If n2>0
-         Calculate text2 as mid(text2,n2+15,len(text2))
-         Calculate count as 0
-         For list2.$line from 1 to list2.$linecount step 1
-            If list2.txt=text2
-               Calculate count as count+1
-               If count<=3
-                  Calculate result as con(result,'             at ',list2.cls,' / ',list2.path,' / line ',list2.lno,pick(len(list2.kind)>0,' (assigned to itself without refusal)',' (refused, tagged)'),kCr)
-               End If
-            End If
-         End For
-         Calculate result as con(result,'             ',pick(count>0,'the line was not found among the lines walked',con(count,' place(s) hold this line')),kCr)
+   Calculate result as con(result,'[after   ]   ',text3,' ok ',pick(flag1,'NO','YES'),', ',list3.$linecount,' error row(s) (',count,' 23470), ',list.$linecount,' warning(s)',kCr)
+   Calculate flag3 as (list3.$linecount=0)&(vars.lines2=vars.lines)&(vars.tagsDisk=vars.tagsBefore+vars.tagged)&(vars.tagRefused=0)
+   Calculate vars.tree as text3
+   # --- the tree of json/, checked as json_before/ was
+   Do FileOps.$filelist(kFileOpsIncludeFiles,mid(vars.tree,1,len(vars.tree)-1),kFileOpsInfoName) Returns list
+   Calculate count as list.$linecount
+   Do FileOps.$filelist(kFileOpsIncludeDirectories,mid(vars.tree,1,len(vars.tree)-1),kFileOpsInfoName) Returns list
+   Calculate result as con(result,'[after   ]   ',count,' file(s) and ',list.$linecount,' folder(s) at the top of json/; library.json ',pick(FileOps.$doesfileexist(con(vars.tree,'library.json')),'NOT written','written'),kCr)
+   Calculate count as 0 ## classes
+   Calculate count2 as 0 ## of these, without their folder in the tree
+   Calculate count3 as 0 ## with their folder, but no class.json
+   Calculate vars.incomplete as 0
+   Calculate text as ''
+   Set reference classRef to ref2.$classes.$first()
+   While not(isclear(classRef))
+      Calculate count as count+1
+      # the path in the tree: the class folders above it, read through $parentfolder (lore 5: empty or 0 at the top, else the folder's ident)
+      Calculate text2 as classRef.$name
+      Calculate n2 as classRef.$parentfolder
+      Calculate n3 as 0
+      While (n2>0)&(n3<20)
+         Calculate n3 as n3+1
+         Set reference classRef2 to ref2.$classes.$findident(n2)
+         If isclear(classRef2)
+            Calculate n2 as 0
+         Else
+            Calculate text2 as con(classRef2.$name,sys(9),text2)
+            Calculate n2 as classRef2.$parentfolder
+         End If
+      End While
+      If not(FileOps.$doesfileexist(con(vars.tree,text2,sys(9))))
+         Calculate count2 as count2+1
+         Calculate vars.incomplete as vars.incomplete+(classRef.$classtype*1<>kSystemtable*1)
+         Calculate text as con(text,' ',text2,' (no folder)',pick(pos(con(',',classRef.$name,','),vars.supcls)>0,'',' (superclass missing)'))
+      Else If not(FileOps.$doesfileexist(con(vars.tree,text2,sys(9),'class.json')))
+         Calculate count3 as count3+1
+         Calculate vars.incomplete as vars.incomplete+1
+         Calculate text as con(text,' ',text2,' (no class.json)',pick(pos(con(',',classRef.$name,','),vars.supcls)>0,'',' (superclass missing)'))
       End If
-   End If
-End For
-If not(flag2)
-   Calculate flag3 as flag3&flag1
+      Set reference classRef to ref2.$classes.$next(classRef)
+   End While
+   Calculate result as con(result,'[after   ]   ',count,' class(es), ',count-count2-count3,' complete (folder and class.json); without folder ',count2,', folder without class.json ',count3,pick(count2+count3>0,'',':'),text,kCr)
+   Calculate flag3 as flag3&(vars.incomplete=0)
 End If
 
 # ====== CLOSE
 Close library [name]
-Calculate result as con(result,'[close   ]   ',name,' ',pick(isclear($root.$libs.$findname(name)),'still OPEN','closed'),kCr)
-If flag2
-   Calculate result as con(result,'[done    ]   ',pick(flag3,'map NOT complete - read the lines above; the tagged copy is in ','map of dependencies made, no export: the tagged copy is in '),vars.folder,kCr)
+Calculate result as con(result,'[close   ]   ',name,' ',pick(isclear($root.$libs.$findname(name)),'still OPEN','closed'),pick(vars.fix&(len(vars.block)=0),', not saved',''),kCr)
+Calculate result as con(result,'[sum     ]   export before: ',vars.both+vars.exponly,' row(s) 23470, ',vars.other,' other (',vars.ext,' 23431); refused ',vars.refused,', of these ',vars.vals,' with .$vals.',kCr)
+Calculate result as con(result,'[sum     ]   both ',vars.both,' row(s), exponly ',vars.exponly,' row(s), refonly ',vars.refonly,' line(s); ambiguous ',vars.ambig,', found only trimmed ',vars.trimonly,kCr)
+If vars.fix&(len(vars.block)=0)
+   Calculate result as con(result,'[done    ]   ',pick(flag3,'fix NOT clean - read the lines above: ',con('fixed and exported: no error row, every class with its class.json',pick(vars.tabs>0,'',con(', ',vars.tabs,' tab strip(s) removed - put them back by hand')),': ')),vars.folder,kCr)
+Else If vars.fix
+   Calculate result as con(result,'[done    ]   fix NOT written (see [fix     ]), measured as look: ',vars.folder,kCr)
 Else
-   Calculate result as con(result,'[done    ]   ',pick(flag3,'NOT clean - read the lines above; the copy and what was exported are in ','copy fixed and exported: '),vars.folder,kCr)
+   Calculate result as con(result,'[done    ]   look - nothing written: ',vars.folder,kCr)
 End If
 
 Quit method result

@@ -59,4 +59,10 @@ If cResult<>''
 Else
 	OK message Done !
 End If
+# Item 90: every 1000th run through the vessel shows the donation notice (donatenotice v1)
+If pMode_opt=1
+	If mod($itasks.[$clib().$name].$countRun(),1000)=0
+		Do $itasks.[$clib().$name].$donateNotice()
+	End If
+End If
 Quit method cResult

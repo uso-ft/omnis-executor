@@ -1,0 +1,49 @@
+# $checkExecFolder() -> Integer: 0 all beside this Executor, 1 others closed on Yes, -1 No or not closable
+# One Executor folder per Omnis session (owner, thread 100). execScratch and the vaults execBackup_<Library> are opened by NAME: one of that name opened from another Executor folder was used without a word.
+# Each one open is compared with its place beside THIS Executor: execScratch.lbs beside sys(10), a vault in $backupPath. The surgeon Executor_CHIRURG.lbs lies in the same folder and shares them: silent.
+# Another folder: No/Yes. Yes closes them; execScratch opens again from here at once, a vault when a backup needs it. No: they stay open and the caller does nothing.
+# Called by ExecutorConsole.$runExecutor before anything is written (1: target and source resolved again) and by $resetScratch. Not at console start (owner, thread 100).
+Calculate lOwn as mid(sys(10),1,rpos(sys(9),sys(10)))
+Do $root.$libs.$makelist($ref.$name,$ref.$pathname) Returns lList
+Do lClose.$define(lCloseName)
+Calculate lOther as ''
+For lList.$line from 1 to lList.$linecount step 1
+	Calculate lName as low(lList.c1)
+	Calculate lPath as ''
+	If lName='execscratch'
+		Calculate lPath as con(lOwn,'execScratch.lbs')
+	Else If left(lName,11)='execbackup_'
+		Calculate lPath as con($cinst.$backupPath(),lList.c1,'.lbs')
+	End If
+	If len(lPath)>0
+		If low(lList.c2)<>low(lPath)
+			Do lClose.$add(lList.c1)
+			Calculate lOther as con(lOther,pick(len(lOther)>0,'',', '),lList.c2)
+		End If
+	End If
+End For
+If lClose.$linecount=0
+	Quit method 0
+End If
+Calculate lCount as lClose.$linecount
+Send to trace log Executor folder - open from another folder: [lOther] - this Executor: [lOwn]
+No/Yes message Executor folder (Sound bell) {[lCount] Executor libraries open now belong to another Executor folder - the paths are in the Trace Log.//One Executor folder per Omnis session.////Close them and use the ones beside this Executor?}
+If flag false
+	Quit method -1
+End If
+For lClose.$line from 1 to lClose.$linecount step 1
+	Calculate lName as lClose.lCloseName
+	Close library [lName]
+End For
+Calculate lLeft as 0
+For lClose.$line from 1 to lClose.$linecount step 1
+	If $root.$libs.$findname(lClose.lCloseName)
+		Calculate lLeft as lLeft+1
+	End If
+End For
+If lLeft>0
+	OK message Executor folder {[lLeft] of them could not be closed.//No run starts while they are open.}
+	Quit method -1
+End If
+Do $cinst.$ensureScratch()
+Quit method 1

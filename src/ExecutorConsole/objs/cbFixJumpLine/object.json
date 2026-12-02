@@ -62,7 +62,7 @@
 			"calc": "Fixed height for every jump line. Unchecked: each line fits its text"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 106,
+		"top": 83,
 		"userinfo": "",
 		"vertcentertext": false,
 		"visible": true,

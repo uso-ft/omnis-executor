@@ -1,0 +1,115 @@
+# GENERATOR: helpbundle v3 - 2026-11-22 13:00 - Studio 10 or later, macOS and Windows: zips the help of the running Omnis as omnis_help_<version>.zip and shows it
+# CREATES:  nothing
+# MODIFIES: nothing
+# REMOVES:  nothing
+# RUNS-IN:  EXECUTOR 1.0
+#
+# WHAT IT IS FOR
+# An AI that writes Omnis code for you should read the help of YOUR Omnis, not answer from memory. This script
+# makes that help one zip file: give it to the AI once per Omnis version (in a project, beside your export).
+# Run it in the Omnis whose help is wanted. The help of Windows has pages macOS does not (Windows-only commands,
+# functions and constants), so the zip made on Windows is named omnis_help_<version>_win.zip.
+# For Studio 4.2: helpbundle42 v2.
+#
+# WHAT IT DOES
+# 1. The help is idehelp/omnis/ below sys(215), the folder of the executable with its separator. Missing: nothing done.
+# 2. The version is read from index.htm, 'Omnis Studio 10.22 Documentation': the digits and points after 'Omnis Studio '.
+# 3. omnis/ is zipped beside the library file; an older zip of that name is deleted first (FileOps.$deletefile, no trash).
+#    macOS: zip through $runapplescript and do shell script. Windows: the tar.exe of Windows through Launch program.
+# 4. The zip selected: macOS in the Finder, Windows in the Explorer (explorer.exe /select). No zip: the folder opens.
+#
+# v2 ran 10:55 (macOS) and 11:31 (Windows): both ok; on Windows the Explorer opened the folder without selecting the zip.
+#
+# MEASURED: macOS - helpbundle v1 (zip, Finder); Windows - winzip_probe v1 (tar.exe, Launch program ... Returns, lore 12),
+# Launch program ,[folder] (lore 12); files.$readcharacter (helpbundle v2); explorer.exe /select,"<path>" (winselect_probe v1).
+# NOT MEASURED: the select of the zip in this script.
+
+Calculate result as con('run ',#T,' - helpbundle v3',kCr,'[system  ]   ',pick(sys(6)='X',pick(sys(6)='N','other','Windows'),'macOS'),', ',sys(1),kCr)
+If (sys(6)<>'X')&(sys(6)<>'N')
+   Calculate result as con(result,'[system  ]   macOS or Windows only - nothing done',kCr)
+   Quit method result
+End If
+
+# ====== SOURCE - idehelp/omnis/index.htm below the folder of the executable
+Calculate text3 as con(sys(215),'idehelp')
+Calculate text as con(text3,sys(9),'omnis',sys(9),'index.htm')
+If not(FileOps.$doesfileexist(text))
+   Calculate result as con(result,'[source  ]   ',text,' missing - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[source  ]   ',text,kCr)
+
+# ====== VERSION - digits and points after 'Omnis Studio ' in index.htm
+Calculate text2 as ''
+Do files.$openfile(text,kTrue) Returns flag1
+If flag1
+   Do files.$readcharacter(kUniTypeUTF8,text2,0,0,kTrue) Returns flag1
+   Do files.$closefile()
+End If
+Calculate name2 as ''
+Calculate n2 as pos('Omnis Studio ',text2)
+If n2>0
+   Calculate n2 as n2+13
+   While n2<=len(text2)
+      If pos(mid(text2,n2,1),'0123456789.')=0
+         Break to end of loop
+      End If
+      Calculate name2 as con(name2,mid(text2,n2,1))
+      Calculate n2 as n2+1
+   End While
+End If
+If mid(name2,len(name2),1)='.'
+   Calculate name2 as mid(name2,1,len(name2)-1)
+End If
+If len(name2)=0
+   Calculate result as con(result,'[version ]   not found, read ',pick(flag1,'NO','yes'),', ',len(text2),' character(s) - nothing done',kCr)
+   Quit method result
+End If
+Calculate result as con(result,'[version ]   ',name2,kCr)
+
+# ====== ZIP - omnis/ into omnis_help_<version>.zip (Windows: _win) beside the library file
+Calculate name3 as con('omnis_help_',name2,pick(sys(6)='N','','_win'),'.zip')
+Calculate name as con(mid(sys(10),1,rpos(sys(9),sys(10))),name3)
+If FileOps.$doesfileexist(name)
+   Calculate n as FileOps.$deletefile(name)
+   Calculate result as con(result,'[old     ]   ',name,pick(FileOps.$doesfileexist(name),' deleted',con(' NOT deleted, code ',n,' - nothing done')),kCr)
+   If FileOps.$doesfileexist(name)
+      Quit method result
+   End If
+End If
+Calculate text2 as ''
+Calculate text as ''
+Calculate n as 0
+If sys(6)='X'
+   Calculate n as $root.$runapplescript(con('do shell script "cd " & quoted form of "',text3,'" & " && /usr/bin/zip -q -r -X " & quoted form of "',name,'" & " omnis"'),text2,text)
+Else
+   Calculate name2 as 'C:\Windows\System32\tar.exe'
+   Calculate text as con('-a -c -f "',name,'" -C "',text3,'" omnis')
+   Launch program [name2],[text] Returns text2
+End If
+Calculate flag2 as FileOps.$doesfileexist(name)
+Calculate result as con(result,'[zip     ]   ',pick(flag2,con('NOT made, code ',n,' ',text,' ',text2,' - zip idehelp',sys(9),'omnis',sys(9),' by hand'),name),kCr)
+
+# ====== SHOW - the zip selected: macOS in the Finder, Windows in the Explorer
+Calculate name2 as mid(sys(10),1,rpos(sys(9),sys(10)))
+If sys(6)='X'
+   If flag2
+      Calculate name2 as name
+   End If
+   Calculate n as $root.$runapplescript(con('tell application "Finder" to reveal POSIX file "',name2,'"'),text2,text)
+   If n=0
+      Calculate n as $root.$runapplescript('tell application "Finder" to activate',text2,text)
+   End If
+   Calculate result as con(result,'[show    ]   ',pick(n=0,con('the Finder did NOT show it, code ',n,' ',text),con('the Finder shows ',name2)),kCr)
+Else If flag2
+   Calculate name2 as 'C:\Windows\explorer.exe'
+   Calculate text as con('/select,"',name,'"')
+   Launch program [name2],[text]
+   Calculate result as con(result,'[show    ]   the Explorer shows ',name,kCr)
+Else
+   Launch program ,[name2]
+   Calculate result as con(result,'[show    ]   the Explorer opens ',name2,kCr)
+End If
+
+Calculate result as con(result,'[done    ]   ',pick(flag2,'nothing to upload',con('give ',name3,' to the AI')),kCr)
+Quit method result

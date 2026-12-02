@@ -11,6 +11,67 @@ End If
 If len(cScript)=0
 	Quit method kTrue ## nothing to assign
 End If
+# the method line limit of the running Omnis (Tool.$maxMethodLines, lore 6.3): a longer script cannot be assigned, so it is refused here, before $execute is emptied
+Calculate lineNo as iTools.$maxMethodLines()
+If len(cScript)-len(replaceall(cScript,kCr,''))+1>lineNo
+	Calculate errorText as con('The script has ',len(cScript)-len(replaceall(cScript,kCr,''))+1,' lines; Omnis ',sys(1),' takes ',lineNo,' lines per method. Split it into scripts of at most ',lineNo,' lines. Nothing was assigned.')
+	Set reference errRef to $itasks.[$clib().$name].$errors().$ref
+	If not(isclear(errRef))
+		Do errRef.$add(errRef.$linecount,con(#T),'assign',errorText,'',con('$clib.$codes.Executor.$methods.//$execute//'),kFalse)
+	End If
+	OK message Script too long {[errorText]}
+	Quit method kFalse
+End If
+# before Studio 10 a comment line starts with ; (lore 11.8): a script written for Studio 10 or later is offered converted, and not run
+If pos('.',con(sys(1),'.'))<3 ## a one-digit major version: before Studio 10 (lore 6.3), not the line limit
+	Calculate text as iTools.$convertToOldOmnis(cScript)
+	If text<>cScript
+		Calculate lineNo as (len(text)-len(replaceall(text,'CHECK STUDIO 10:','')))/16
+		No/Yes message Script for Studio 10 {This script is written for Omnis Studio 10 or later: its comment lines start with a hash sign, Omnis [sys(1)] takes semicolons only.//Convert the comments now? Nothing is run. Read the converted script, then Execute again.//[lineNo] lines use something Omnis [sys(1)] does not have: each is marked by a comment line CHECK STUDIO 10 above it.}
+		If flag true
+			Calculate cScript as text
+			Calculate cResult as con(cResult,' - not run: the comments were converted for Omnis ',sys(1),', ',lineNo,' lines marked CHECK STUDIO 10',kCr)
+		Else
+			Calculate cResult as con(cResult,' - not run: the script is written for Omnis Studio 10 or later',kCr)
+		End If
+		Do $cinst.$redraw()
+		Quit method kFalse
+	End If
+Else
+	# Studio 10 or later: a header in the form before Studio 10 (; GENERATOR:) marks a script for an Omnis before Studio 10 - said before it runs, the counterpart of the guard above (thread 098)
+	Calculate sourceList as $cinst.$parseHeader(cScript)
+	Do sourceList.$search(sourceList.field='semicolon',kTrue,kFalse,kFalse,kFalse) Returns lineNo
+	If lineNo>0
+		No/Yes message Script for Studio before 10 (Sound bell) {This script is written for an Omnis Studio before 10: its header lines start with a semicolon. Omnis [sys(1)] writes comment lines with a hash sign.////Run it anyway ?}
+		If flag false
+			Calculate cResult as con(cResult,' - not run: the script is written for an Omnis Studio before 10',kCr)
+			Do $cinst.$redraw()
+			Quit method kFalse
+		End If
+	End If
+End If
+
+# the header line STUDIO names the lowest Omnis the script runs in (thread 102): a lower Omnis asks before a line is assigned, every time - the Assign button comes here too
+Calculate errorText as ''
+Calculate sourceList as $cinst.$parseHeader(cScript)
+For sourceList.$line from 1 to sourceList.$linecount step 1
+	If sourceList.field='STUDIO'
+		Calculate errorText as sourceList.value
+	End If
+End For
+If len(errorText)>0
+	Calculate text as $cinst.$studioKey(errorText)
+	If len(text)=0|len($cinst.$studioKey(sys(1)))=0
+		Send to trace log [con('STUDIO ',errorText,': not a version this console can read, Omnis ',sys(1),', nothing checked')]
+	Else If $cinst.$studioKey(sys(1))<text
+		No/Yes message Omnis version (Sound bell) {This script is written for Omnis Studio [errorText] or later.//This is Omnis [sys(1)]. Nothing has run yet.////Run anyway ?}
+		If flag false
+			Calculate cResult as con(cResult,' - not run: the script is written for Omnis Studio ',errorText,' or later',kCr)
+			Do $cinst.$redraw()
+			Quit method kFalse
+		End If
+	End If
+End If
 
 # clear previous text: a single comment char, NOT '' (empty wipes all local vars, Omnis ST/PF/1528)
 Do iExecutorMethodRef.$methodtext.$assign('#') ## @SELF

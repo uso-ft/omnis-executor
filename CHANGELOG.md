@@ -10,6 +10,71 @@ The build number is separate and automatic: library $userinfo, EXEC-BUILD=.
 ## Unreleased
 
 
+## 1.1.0 - 2026-12-02
+
+
+### Added
+
+- A jump line can explain without touching the clipboard: a text after #? is shown in the Jump view and never copied (a payload still copies). A line starting '# Info' with a heading and a text after #? has no target, shows Info and does nothing on a double-click.
+- Classes made at run time go directly into a class folder DynamicObjects: the verdict does not judge them, the protocol names them as [dynamic ].
+- A menu Snippets shows the folder execSnippets: one line per script loads it into the console; a folder with + in front is a submenu, with ! its scripts are loaded and run, a number in front sets the order and is not shown, a folder starting with _ is ignored. Refresh rebuilds the menu, and so does Save to Snippets. Open Snippets Folder opens the folder in the Finder or the Explorer.
+- A donation notice: every 1000th run through the vessel shows a short note and then opens the donation page. About shows the number of runs.
+- In the Snippets menu, Cmnd or Opt (macOS) or Ctrl (Windows) held while choosing a line of a ! folder loads its script without running it; the result says so. On Windows Alt closes the menu.
+- Windows: Alt+X opens the console, as Cmnd+Opt+X does on macOS.
+- In Studio 10 or later a script whose header has the form before Studio 10 (; GENERATOR:) asks before it runs (Script for Studio before 10), the counterpart of the offer to convert a Studio 10 script in an older Omnis; its title, backups and version are read from that header.
+- A menu Executor > Folders opens each folder beside the Executor in the Finder or the Explorer - a folder that does not exist yet is offered for creation first - and Last Run shows the newest run folder selected.
+- One Executor folder per Omnis session: before a run, an execScratch or a vault opened from another Executor folder is asked about - Yes closes it and the one beside this Executor is used, No stops the run; the paths are in the Trace Log. $resetScratch refuses while one is open.
+- A script can state the lowest Omnis it runs in, with a header line STUDIO (# STUDIO: 8.1.7, before Studio 10 ; STUDIO: 8.1.7): in a lower Omnis the console asks before the first line is assigned, on Execute and on Assign, No as default; a STUDIO that is no version gives one line in the Trace Log.
+- The release carries a second download, Executor-1.1.0+studio42.zip: the same Executor, built in Omnis Studio 4.2, for Omnis 4.2 to 8.
+- execSnippets comes filled: a Read me, and the submenus Tour, Examples and Tools. The tools: lbsexport, lbsconvexport, runzip, helpbundle, slice, scratchclear, jsonfix, release_template, each with a twin _b10 for before Studio 10 where one exists.
+- The blades check a script against an older Omnis (profiles 4.2 to 11.0, chosen by the STUDIO line), and convert_script_b10.py turns a script written for Studio 10 into one for before Studio 10.
+
+### Changed
+
+- Loading a snippet clears the result of the run before: a loaded script has no result yet.
+- About is a window instead of a message: version, build and runs, the licence, and three links that open the donation page, the project page and a new mail.
+- The jump list of a newly loaded script starts with its first row selected; switching views or editing keeps the row.
+- The console is more compact: Keep in Log and Clear, Save and Load (Snippets), Show and Assign side by side, Execute lower. The editor keeps exactly the room its two groups of buttons need, and the backup, error and trace logs open from a lower height: more fits on a small screen.
+- The Date column of the execution log reads 2026-11-21 16:50 on every system, instead of the date format of the system.
+
+### Fixed
+
+- Switching to Script selected the whole script; switching between Script, Split and Jump now keeps the selection, and Script and Split put the cursor into the script.
+- With a log opened large and little room left for the script, the buttons Assign to Executor and Load Snippet ran over each other.
+- The method line limit follows the running Omnis as measured: Studio 4.2 240 lines, 4.3 and 5: 1024, from 6 on 32767. Omnis 6 to 9 were taken for Studio 10 or later, so a script with # comments was run there without the offer to convert it.
+- A renamed Executor.lbs reaches its own startup task: backup, hold, commit, build, restore and the vault index no longer look for a task called Executor, and beside a second library called Executor no longer reach that one.
+- The target shown under each jump line follows the text size and the field style; it was drawn in one fixed size.
+- About showed the project link cut to http (a message shows 255 characters); its text is shorter and fits.
+- A find field with the focus covered the left edge of its clear button; the six find fields are narrower.
+- Leaving a find field searched without a sound, and a find text that was not found held the cursor in the field: Tab never left it. Now a changed find text that is not found rings and keeps the cursor once; Tab without a change goes on.
+- Tab and Shift+Tab in the console never went where they were meant to (the key was tested against the wrong code): Tab from a find field now goes to where the search looks - the script, the result, the list of the log - and the script, the title and the two path fields follow their order.
+- Going from Script to Jump and back lost the selection and the scroll position of the script; they are kept now, as between Script and Split.
+- The console could be made smaller than its open logs leave room for, and the buttons of the right column ran over each other; the window now keeps the height they need.
+- A script that exported this library (lbsexport) counted the class Executor as changed: undeclared, verdict conflict, and one build number more with every export. The class Executor, into which the console writes every script, is no longer judged by the manifest.
+- A script loaded from a file (Load Snippet, the menu Snippets, a dropped file) got the title of the script before in its log row; the row now carries the title of the loaded script.
+- The filter of the Vaults window selected nothing (an equality on a class name in $search); it compares the names now, hides System Classes by name and keeps a backed-up folder, and after filtering nothing stays selected - before, Restore Selection could restore every row the filter had searched.
+- 4.2 build in a Unicode Omnis (4.3 Unicode, 5 to 8): files were written with four bytes per character, and loading them gave !BAD; they are written and read as UTF-8.
+- 4.2 build: the result of a run can be selected and copied.
+
+## 1.1.0-beta.1 - 2026-11-04
+
+
+### Added
+
+- Can drag text files to console, drag shows window border
+- A script longer than one method of the running Omnis takes (Studio 4.2: 240 lines, 10.22: 32767) is refused before it is assigned, with a message, instead of a line refused in the middle (Tool.$maxMethodLines).
+- Before Studio 10 the console offers a script written for Studio 10 or later converted: its comments to semicolons, and every line naming something the older Omnis does not have marked CHECK STUDIO 10 (Tool.$convertToOldOmnis).
+
+### Changed
+
+- Overwrite Target/Source/Title automatically is on in the factory settings: title and run folder follow the header of the script.
+
+### Fixed
+
+- A pasted script set a new title only when the selection covered more than 90 % of the old text; the title now follows whenever nothing of the old text survives the paste.
+- A script without header that names $cinst... (or another $c item bound to the running method) got the title _____255_Tool; such a path no longer resolves, the title comes from the first code line.
+- The manifest line of a run read 'Classe(s) changed'; it reads 'Class(es) changed'.
+
 ## 1.0.0 - 2026-10-18
 
 

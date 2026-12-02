@@ -1,0 +1,2 @@
+On evClick
+	Do $ctask().$openUrl('mailto:uso-ft@sonnabend.ch')

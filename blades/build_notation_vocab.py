@@ -8,7 +8,7 @@ Usage:
                                   [--out notation_vocab.json]
 
   --help-root   the unpacked Omnis help: the folder holding `commands`,
-                `functions` and `notation` (inside omnis_HELP.zip: `omnis`).
+                `functions` and `notation` (inside omnis_help_<version>.zip: `omnis`).
   --export      the JSON export of one of YOUR libraries, the folder holding
                 its class folders. May be given more than once.
   --out         default: notation_vocab.json beside this script, where the

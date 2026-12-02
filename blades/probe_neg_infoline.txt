@@ -1,0 +1,21 @@
+# probe_neg_infoline -- negative and positive cases for check_jumplinks rule 10 (#? and Info lines)
+# Expected: 3 FAIL (lines marked BAD), 4 valid (lines marked GOOD), the Info and Copy lines not counted.
+## ===== JUMP LINKS 1.0 =====
+# GOOD: a jump with an explaining text
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 01 look #? the payload is copied before the jump
+# GOOD: a jump with a payload that mentions #? inside its text
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 02 select 1 line (1), paste #> # a text after #? is shown only
+# GOOD: a plain jump
+# Do Executor.$classes.ExecutorConsole.$methods.//$parseJumpBlock//.$modify(1) ## 03 the parser
+# GOOD: an Info line, not counted
+# Info ## 04 why #? nothing is copied here
+# GOOD: a Copy line, not counted
+# Copy ## 05 the text #> some text
+# BAD: #> after #? on a jump line
+# Do Executor.$classes.ExecutorConsole.$methods.//$jump//.$modify(1) ## 06 look #? the sign #> copies
+# BAD: an Info line with a payload
+# Info ## 07 why #> this would be copied
+# BAD: an Info line with both
+# Info ## 08 why #? and then #> copied
+# GOOD: a jump that names the class
+# Do Executor.$classes.ExecutorConsole ## 09 the class

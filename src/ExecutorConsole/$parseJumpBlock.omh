@@ -4,6 +4,7 @@
 # comment part marks a CLIPBOARD payload; it stays in the comment column and
 # is split off by $jump when the line is clicked.
 # A line starting '# Copy ' is a payload without a target: $jump copies it and jumps nowhere.
+# A line starting '# Info ' carries an explaining text after #? and no target: shown, never copied, no jump.
 # Returns the number of entries found.
 
 Do cJumpLinks.$define(comment,target)
@@ -30,7 +31,7 @@ For workList.$line from 1 to workList.$linecount step 1
 	
 	If len(line)=0
 		# Skip empty lines
-	Else If pos('$modify(',line)|pos('eval(',line)|pos('# Do ',line)=1|pos('Do ',line)=1|pos('# Do ',line)=1|pos('Do ',line)=1|pos('# Do ',line)=1|pos('Do ',line)=1|pos('# Copy ',line)=1
+	Else If pos('$modify(',line)|pos('eval(',line)|pos('# Do ',line)=1|pos('Do ',line)=1|pos('# Do ',line)=1|pos('Do ',line)=1|pos('# Do ',line)=1|pos('Do ',line)=1|pos('# Copy ',line)=1|pos('# Info ',line)=1
 		
 		Calculate commentPos as pos(' ##',line)
 		If commentPos

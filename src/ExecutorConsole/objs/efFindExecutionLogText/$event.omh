@@ -1,9 +1,5 @@
 On evAfter
-	Do $cfield.$container().$find(0,kFalse,kFalse)
-	
-On evKey
-	If pSystemKey=kTabKey&#SHIFT
-		Queue set current field efSourcePath
-	Else If pSystemKey=kTabKey
-		Queue set current field efScript
+	If pNextCode=evTab
+		Queue set current field hlLog ## Tab: to where the hit is marked; a find that rang sends the focus back after this; Shift+Tab keeps the order of Omnis (thread 097)
 	End If
+	Do $cfield.$container().$find(0,#MODIFIED,kFalse) ## the bell, and the focus held, only for a changed find text (thread 097)

@@ -1,0 +1,26 @@
+# $studioKey(pVersion) -> Character: an Omnis version as twelve digits, three per part, four parts, to compare as text of equal length, as Tool.$maxMethodLines compares sys(1) (8.1.7 -> 008001007000, 10.22 -> 010022000000)
+# Empty when pVersion is not one to four parts of one to three digits, separated by points. For the header line STUDIO (thread 102), compared with sys(1) in $assignScriptToExecutor.
+# pos and mid only, no rxpos: the same text runs in Studio 4.2.
+Calculate lRest as con(pVersion,'.')
+Calculate lKey as ''
+Calculate lN as 0
+While len(lRest)>0
+	Calculate lP as pos('.',lRest)
+	Calculate lPart as mid(lRest,1,lP-1)
+	Calculate lRest as mid(lRest,lP+1,len(lRest))
+	Calculate lN as lN+1
+	If len(lPart)=0|len(lPart)>3|lN>4
+		Quit method ''
+	End If
+	For lI from 1 to len(lPart) step 1
+		If pos(mid(lPart,lI,1),'0123456789')=0
+			Quit method ''
+		End If
+	End For
+	Calculate lKey as con(lKey,mid(con('000',lPart),len(lPart)+1,3))
+End While
+While lN<4
+	Calculate lKey as con(lKey,'000')
+	Calculate lN as lN+1
+End While
+Quit method lKey

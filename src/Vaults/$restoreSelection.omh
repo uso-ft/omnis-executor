@@ -58,7 +58,7 @@ For iClasses.$line from 1 to iClasses.$linecount step 1
 		If isclear(vLibRef)
 			Calculate vOut as con(vOut,'the library ',vName,' is not open - skipped. ',kCr)
 		Else
-			Calculate vOut as con(vOut,$itasks.Executor.$restoreClass(vLibRef,iClasses.ref().$name,iClasses.ref().$lib()),kCr)
+			Calculate vOut as con(vOut,$itasks.[$clib().$name].$restoreClass(vLibRef,iClasses.ref().$name,iClasses.ref().$lib()),kCr)
 		End If
 	End If
 End For

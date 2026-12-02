@@ -34,7 +34,7 @@
 		"fontsize": 10,
 		"fontstyle": "kPlain",
 		"forecolor": "kColor3DFace",
-		"height": 36,
+		"height": 28,
 		"helpfile": 0,
 		"iconid": 0,
 		"inactnorec": false,
@@ -60,7 +60,7 @@
 			"calc": "Runs the script text"
 		},
 		"tooltippos": "kTooltipPosMouse",
-		"top": 302,
+		"top": 311,
 		"userinfo": "",
 		"visible": true,
 		"width": 162

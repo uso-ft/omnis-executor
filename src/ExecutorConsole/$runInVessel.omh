@@ -13,7 +13,7 @@ For vaultList.$line from 1 to vaultList.$linecount step 1
 	End If
 End For
 Calculate vBackup as ''
-Do $itasks.Executor.$clearBackups()
+Do $itasks.[$clib().$name].$clearBackups()
 
 # bList and tgtClassRef are filled even without the seatbelt: the save loop after the run needs them.
 If iTargetRef&$cinst.$targetIsParam(cScript)
@@ -28,7 +28,7 @@ If cBackupBeforeRun
 	If iTargetRef
 		# The field may name an object: $class() gives the owning class. A library gives none, nothing is backed up.
 		If tgtClassRef.$class
-			Calculate vBackup as con(vBackup,'[backup  ]   ',$itasks.Executor.$backupClassHeld(tgtClassRef.$ref),kCr)
+			Calculate vBackup as con(vBackup,'[backup  ]   ',$itasks.[$clib().$name].$backupClassHeld(tgtClassRef.$ref),kCr)
 			Calculate bDone as con(kCr,low(tgtKey),kCr) ## Lib.Class, the same key as bList.clsKey
 		Else
 			Calculate vBackup as con(vBackup,'[backup  ]   ',pick($cinst.$targetIsParam(cScript),'the Target field holds a class, but this run reads its target from the text - nothing backed up or saved from it','the Target field names no class - nothing backed up from it'),kCr)
@@ -39,7 +39,7 @@ If cBackupBeforeRun
 		If bList.clsRef().$class
 			If pos(con(kCr,low(bList.clsKey),kCr),con(kCr,bDone))=0
 				Calculate bDone as con(bDone,low(bList.clsKey),kCr)
-				Calculate vBackup as con(vBackup,'[backup  ]   ',$itasks.Executor.$backupClassHeld(bList.clsRef().$ref),kCr)
+				Calculate vBackup as con(vBackup,'[backup  ]   ',$itasks.[$clib().$name].$backupClassHeld(bList.clsRef().$ref),kCr)
 			End If
 		Else
 			Calculate text as text+1 ## a row the scan could not resolve
@@ -64,6 +64,7 @@ Calculate iVessel as $clib.$objects.ExecutorVessel.$new()
 
 # the run itself: the seatbelt lies before this, and its time is in the backup list
 Calculate mBefore as $cinst.$classSnapshot()
+Calculate dBefore as $cinst.$classSnapshot('',kTrue)
 # Cleared before the call: a manual run never returns and must not show the values of the previous run.
 Calculate cVerdict as ''
 Calculate cRunTicks as 0
@@ -94,16 +95,24 @@ If bList.$linecount>0
 	End For
 End If
 Calculate mAfter as $cinst.$classSnapshot()
+Calculate dAfter as $cinst.$classSnapshot('',kTrue)
 Calculate mDiff as $cinst.$manifestDiff(mBefore,mAfter,cScript)
+Calculate dDiff as $cinst.$manifestDiff(dBefore,dAfter,cScript)
 Calculate mVerdict as $cinst.$verdictFromRun(cScript,mDiff)
 For mVerdict.$line from 1 to mVerdict.$linecount step 1
 	If mVerdict.field='verdict'
 		Calculate cVerdict as mVerdict.value
 	End If
 End For
-Calculate vManifest as con('[manifest]   ',mDiff.$linecount,' Classe(s) changed',kCr)
+Calculate vManifest as con('[manifest]   ',mDiff.$linecount,' Class(es) changed',kCr)
 For mDiff.$line from 1 to mDiff.$linecount step 1
 	Calculate vManifest as con(vManifest,'             ',mDiff.change,'  ',mDiff.libName,'.',mDiff.clsName,kCr)
+End For
+# Classes directly in a folder DynamicObjects are made at run time: not judged, but named (CONTRACT 2, since 1.1).
+For dDiff.$line from 1 to dDiff.$linecount step 1
+	If pos('(the whole library',dDiff.clsName)=0
+		Calculate vManifest as con(vManifest,'[dynamic ]   ',dDiff.change,'  ',dDiff.libName,'.',dDiff.clsName,'  (in DynamicObjects, not judged)',kCr)
+	End If
 End For
 
 # Build numbers: one bump per library that really changed (mDiff). bDone is reused as the done marker.
@@ -112,11 +121,11 @@ Calculate bDone as ''
 For mDiff.$line from 1 to mDiff.$linecount step 1
 	If pos(con(kCr,low(mDiff.libName),kCr),bDone)=0
 		Calculate bDone as con(bDone,kCr,low(mDiff.libName),kCr)
-		Calculate vManifest as con(vManifest,'             ',$itasks.Executor.$bumpBuild(mDiff.libName),kCr)
+		Calculate vManifest as con(vManifest,'             ',$itasks.[$clib().$name].$bumpBuild(mDiff.libName),kCr)
 	End If
 End For
-Calculate vManifest as con(vManifest,'[commit  ]   ',$itasks.Executor.$commitBackups(mDiff),kCr)
-Calculate vManifest as con(vManifest,'[build   ]   ',mid($itasks.Executor.$readBuild($clib().$name),11),kCr)
+Calculate vManifest as con(vManifest,'[commit  ]   ',$itasks.[$clib().$name].$commitBackups(mDiff),kCr)
+Calculate vManifest as con(vManifest,'[build   ]   ',mid($itasks.[$clib().$name].$readBuild($clib().$name),11),kCr)
 # close the vaults this run opened (see the top of this method); a manual run never comes back here
 Do $root.$libs.$makelist($ref.$name) Returns vaultList
 For vaultList.$line from 1 to vaultList.$linecount step 1

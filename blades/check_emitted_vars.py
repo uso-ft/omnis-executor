@@ -33,11 +33,14 @@ WHAT IT CHECKS.  For every name the emitted body uses as a variable, the name
 must be declared on the target method -- either already in the export, or added
 by the script itself before the emission.
 
-TWO EMISSION FORMS are recognised:
+FIVE EMISSION FORMS are recognised:
 
   1  con-chain     Calculate text2 as con(text2,'…',kCr)   ending in
                    $methodtext.$assign(text2)          (check_emitted's form)
   2  source list   Do list.$add('…')  …  group.$add(text)  in a loop
+  3  one line      <ref>.$text.$assign('…')
+  4  block         kCr-bordered NEW blocks through replaceall
+  5  single add    <ref>.$methodlines.$add('…'), group.$add('…') (thread 094)
 
 
 THE TARGET is taken from the last $methods.$findname('$name') or
@@ -60,6 +63,49 @@ LIMITS, stated rather than hidden:
 import sys, os, re, json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# A Studio profile (check_all --studio, BLADES_SETUP 5z6) keeps its own data
+# files; check_all names its folder in OMNIS_BLADES_PROFILE. Looked up first.
+DATA = [d for d in (os.environ.get('OMNIS_BLADES_PROFILE'), HERE) if d]
+
+
+
+def _profile_comment():
+    """the comment sign check_all hands over in OMNIS_BLADES_COMMENT: ';' when it
+    runs under a Studio profile before 10 with its facts on (thread 109), else None"""
+    return os.environ.get('OMNIS_BLADES_COMMENT') or None
+
+
+def _mask_literals(s):
+    s = re.sub(r"'(?:[^']|'')*'", lambda m: ' ' * len(m.group(0)), s)
+    return re.sub(r'"[^"]*"', lambda m: ' ' * len(m.group(0)), s)
+
+
+def to_hash_body(lines):
+    """a generated body before Studio 10 writes ';' / ';;' (thread 109): turned
+    to '#' / '##' line for line, literals untouched, so the blades that know
+    '#' only read it as Omnis does. -> (lines, ['#' lines found])"""
+    out, wrong = [], []
+    for n, l in enumerate(lines, 1):
+        s = l.lstrip()
+        ind = l[:len(l) - len(s)]
+        if s.startswith('#'):
+            wrong.append(f"line {n}: '#' is no comment sign in this Studio, ';' is -- '{s[:40]}'")
+            out.append(l)
+        elif s.startswith(';;'):
+            out.append(ind + '##' + s[2:])
+        elif s.startswith(';'):
+            out.append(ind + '#' + s[1:])
+        else:
+            i = _mask_literals(l).find(' ;;')
+            out.append(l[:i] + ' ##' + l[i + 3:] if i >= 0 else l)
+    return out, wrong
+
+def data_file(name):
+    for d in DATA:
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            return p
+    return os.path.join(DATA[0], name)
 
 RE_EMIT   = re.compile(r"^Calculate\s+(\w+)\s+as\s+con\(\s*\1\s*,(.*)\)\s*$")
 RE_ASSIGN = re.compile(r"\$methodtext\.\$assign\(\s*(\w+)\s*\)")
@@ -131,7 +177,7 @@ def added_names(text):
     return out
 
 def commands():
-    p = os.path.join(HERE, 'omnis_command_table.txt')
+    p = data_file('omnis_command_table.txt')
     if not os.path.exists(p):
         return set()
     out = set()
@@ -143,7 +189,7 @@ def commands():
 
 def command_names():
     """Whole command names, lower case: `open library`, `close design` ..."""
-    p = os.path.join(HERE, 'omnis_command_table.txt')
+    p = data_file('omnis_command_table.txt')
     if not os.path.exists(p):
         return set()
     return {l.strip().lower() for l in open(p, encoding='utf-8', errors='replace')
@@ -154,7 +200,7 @@ def function_groups():
     """`FileOps`, `OJSON` ... from notation_vocab.json (build_notation_vocab.py)."""
     try:
         import json
-        v = json.load(open(os.path.join(HERE, 'notation_vocab.json'), encoding='utf-8'))
+        v = json.load(open(data_file('notation_vocab.json'), encoding='utf-8'))
         return set(v.get('function_groups', []))
     except Exception:
         return set()
@@ -174,6 +220,112 @@ def pieces(body):
         else:
             out.append(_unesc(m.group(1) if m.group(1) is not None else m.group(2)))
     return ''.join(out)
+
+# --- form 5: single lines through $methodlines.$add('<literal>') ------------
+# A short body -- an $event of two lines in a probe -- is written one line per
+# call, the line handed in as a literal:
+#     Set reference ref to methodRef.$methodlines.$add('On evClick')
+#     Do methodRef.$methodlines.$add('Do $cinst.$close()')
+# and the same through a reference to the group:
+#     Set reference group to methodRef.$methodlines
+#     Do group.$add('On evClick')
+# Until thread 094 no form read these, and `linkprobe v1` came back CLEAN
+# without one of its lines having been looked at (handover, thread 090).
+# Only a call that stands OUTSIDE a literal counts: a generator that emits
+# `pTo.$methodlines.$add(...)` as TEXT of another method is not writing it.
+# An argument with no literal in it (a variable) is skipped -- form 2 reads the
+# list-fed variant, and a bare variable cannot be reconstructed here.
+RE_LINESGROUP = re.compile(r"^Set\s+reference\s+(\w+)\s+to\s+.*\.\$methodlines\s*$")
+RE_SETREF = re.compile(r"^Set\s+reference\s+(\w+)\s+to\b")
+
+
+def _calls_outside(s, rx):
+    """(receiver, argument) for every match of rx -- a pattern from the dot
+    to the opening bracket -- that stands outside a literal. The receiver is
+    the token in front of the dot, the argument is read up to its matching
+    bracket, literals respected."""
+    out, q, i = [], '', 0
+    while i < len(s):
+        c = s[i]
+        if q:
+            if c == q:
+                if i + 1 < len(s) and s[i + 1] == q:
+                    i += 2
+                    continue
+                q = ''
+            i += 1
+            continue
+        if c in ("'", '"'):
+            q = c
+            i += 1
+            continue
+        m = rx.match(s, i)
+        if m:
+            j, depth, q2 = m.end(), 1, ''
+            while j < len(s) and depth:
+                d = s[j]
+                if q2:
+                    if d == q2:
+                        if j + 1 < len(s) and s[j + 1] == q2:
+                            j += 2
+                            continue
+                        q2 = ''
+                elif d in ("'", '"'):
+                    q2 = d
+                elif d == '(':
+                    depth += 1
+                elif d == ')':
+                    depth -= 1
+                j += 1
+            mr = re.search(r"[^\s,=(]+$", s[:i])
+            out.append((mr.group(0) if mr else '', s[m.end():j - 1]))
+            i = j
+            continue
+        i += 1
+    return out
+
+
+RE_MLADD = re.compile(r"\.\$methodlines\.\$add\(")
+RE_ANYADD = re.compile(r"\.\$add\(")
+
+
+def reconstruct_addlines(text):
+    """lines written one call at a time: (varname, lines, suspect), one body
+    per receiver, a new body when the receiver is set again"""
+    groups = set()                      # Set reference group to x.$methodlines
+    out, cur, order = [], {}, []
+    for n, raw in enumerate(text.split('\n'), 1):
+        line = _cut_comment(raw.strip()).strip()
+        if not line or line.startswith('#') or line.startswith(';'):
+            continue
+        mg = RE_LINESGROUP.match(line)
+        if mg:
+            groups.add(mg.group(1))
+        else:
+            ms = RE_SETREF.match(line)
+            if ms and ms.group(1) in groups and '$methodlines' not in line:
+                groups.discard(ms.group(1))
+        ms = RE_SETREF.match(line)
+        # the receiver set again: what follows goes into another method
+        if ms and ms.group(1) in cur and not RE_MLADD.search(line):
+            order.append((ms.group(1), cur.pop(ms.group(1))))
+        hits = [(r, a) for r, a in _calls_outside(line, RE_MLADD)]
+        hits += [(r, a) for r, a in _calls_outside(line, RE_ANYADD) if r in groups]
+        for recv, arg in hits:
+            if not RE_PIECE.search(arg):
+                continue                # a variable: nothing to reconstruct
+            txt = pieces(arg)           # this blade's pieces() gives the text only
+            if not txt.strip():
+                continue
+            lines, suspect = cur.setdefault(recv, ([], []))
+            lines.append(txt)
+    order += list(cur.items())
+    for recv, (lines, suspect) in order:
+        if lines:
+            out.append((recv + ' $methodlines', lines, suspect))
+    return out
+
+
 
 def emitted_lines(text):
     """reconstruct the generated body, both forms"""
@@ -241,6 +393,9 @@ def emitted_lines(text):
         if m and m.group(3) in cur:
             for body in cur.pop(m.group(3)):
                 out.append(pieces(body))
+    # form 5: single lines handed to $methodlines.$add as literals
+    for _, body, _s in reconstruct_addlines(text):
+        out.extend(body)
     return [o for o in out if o.strip()]
 
 def target_of(text):
@@ -368,8 +523,10 @@ def used_names(body, cmds):
             s = mo.group(1) + ' ' + s[mo.end():]
         for g in FUNC_GROUPS:
             s = re.sub(r'\b' + re.escape(g) + r'\.(?=\$)', ' ', s)
+        # Several events in one On line, `On evClick,evMouseDown,evMouseUp`:
+        # every one is an event name (thread 096, the rbView handlers).
         if re.match(r'^On\s+ev\w+', s):
-            s = re.sub(r'^On\s+ev\w+', ' ', s)
+            s = re.sub(r'^On\s+ev\w+(\s*,\s*ev\w+)*', ' ', s)
         s = re.sub(r'^(No/Yes|Yes/No|OK|Yes/No/Cancel)\s+message\b[^{]*', ' ', s)
         s = re.sub(r'\{[^{}]*\}', lambda m: ' '.join(
             re.findall(r'\[([^\]]*)\]', m.group(0))) or ' ', s)
@@ -423,6 +580,8 @@ def main():
         text = open(path, encoding='utf-8', errors='replace').read()
         name = os.path.basename(path)
         body = emitted_lines(text)
+        if _profile_comment() == ';':
+            body = to_hash_body(body)[0]   # '#' lines: check_emitted reports them
         if not body:
             print(f"..   {name}: no emitted body found -- nothing generated, "
                   f"or assembled in a form this blade does not know")
